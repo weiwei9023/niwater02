@@ -536,7 +536,7 @@
           </div>
         </div>
         <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">
-          勾選「目前佩戴」代表你現在站街面板上正戴著的 6 顆內功；其餘內功可留在倉庫作為尋優候補。
+          勾選「目前佩戴」代表你現在站街面板上正戴著的 6 顆內功；其餘內功可留在倉庫作為尋優候補。每顆內功最多可填 7 個詞條。
         </div>
         <div id="warehouseList"></div>
       </div>
@@ -789,6 +789,7 @@ const NG_LIST = [
 ];
 
 const ELEM_TYPES = ['金', '木', '火', '水', '土'];
+const NG_SUB_COUNT = 7;
 
 const SUBSTAT_OPTS = [
   '無', '攻擊', '力量', '氣海', '身法', '命中', '會心', '大小攻',
@@ -893,52 +894,52 @@ const DEFAULT_STATE = {
     {
       id: 'ng_init_1', name: '破戟', q: '靈韻', equipped: true, inPool: true, locked: false,
       elems: ['金', '金', '金', '火', '火'],
-      stats: [['攻擊', 498], ['會心', 252], ['破防', 738], ['力量', 85], ['無', 0]]
+      stats: [['攻擊', 498], ['會心', 252], ['破防', 738], ['力量', 85], ['無', 0], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_2', name: '汲川', q: '普通', equipped: true, inPool: true, locked: false,
       elems: ['金', '金', '金', '火', '火'],
-      stats: [['首領克制', 368], ['會心', 252], ['攻擊', 498], ['無', 0], ['無', 0]]
+      stats: [['首領克制', 368], ['會心', 252], ['攻擊', 498], ['無', 0], ['無', 0], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_3', name: '破釜/鳴幹戈', q: '靈韻', equipped: true, inPool: true, locked: false,
       elems: ['金', '金', '火', '火', '木'],
-      stats: [['攻擊', 498], ['破防', 738], ['身法', 85], ['命中', 211], ['無', 0]]
+      stats: [['攻擊', 498], ['破防', 738], ['身法', 85], ['命中', 211], ['無', 0], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_4', name: '破霄摧星', q: '普通', equipped: true, inPool: true, locked: false,
       elems: ['金', '金', '火', '火', '木'],
-      stats: [['會心', 252], ['攻擊', 498], ['全元素攻擊', 297], ['力量', 85], ['無', 0]]
+      stats: [['會心', 252], ['攻擊', 498], ['全元素攻擊', 297], ['力量', 85], ['無', 0], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_5', name: '掠時紋', q: '普通', equipped: true, inPool: true, locked: false,
       elems: ['金', '火', '火', '木', '水'],
-      stats: [['首領克制', 368], ['破防', 738], ['會心', 252], ['攻擊', 498], ['無', 0]]
+      stats: [['首領克制', 368], ['破防', 738], ['會心', 252], ['攻擊', 498], ['無', 0], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_6', name: '日月兩儀', q: '普通', equipped: true, inPool: true, locked: false,
       elems: ['金', '火', '火', '木', '水'],
-      stats: [['攻擊', 498], ['命中', 211], ['會心', 252], ['身法', 85], ['無', 0]]
+      stats: [['攻擊', 498], ['命中', 211], ['會心', 252], ['身法', 85], ['無', 0], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_7', name: '昆吾斷玉', q: '靈韻', equipped: false, inPool: true, locked: false,
       elems: ['金', '金', '金', '火', '木'],
-      stats: [['會心', 287], ['攻擊', 498], ['首領克制', 368], ['無', 0], ['無', 0]]
+      stats: [['會心', 287], ['攻擊', 498], ['首領克制', 368], ['無', 0], ['無', 0], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_8', name: '灼鋒淨域', q: '普通', equipped: false, inPool: true, locked: false,
       elems: ['金', '火', '火', '火', '木'],
-      stats: [['破防', 738], ['攻擊', 498], ['命中', 211], ['力量', 85], ['無', 0]]
+      stats: [['破防', 738], ['攻擊', 498], ['命中', 211], ['力量', 85], ['無', 0], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_9', name: '逢虛', q: '靈韻', equipped: false, inPool: true, locked: false,
       elems: ['金', '金', '火', '木', '木'],
-      stats: [['攻擊', 498], ['全元素攻擊', 297], ['會心', 252], ['身法', 85], ['無', 0]]
+      stats: [['攻擊', 498], ['全元素攻擊', 297], ['會心', 252], ['身法', 85], ['無', 0], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_10', name: '嘯淩雲', q: '普通', equipped: false, inPool: true, locked: false,
       elems: ['金', '火', '火', '木', '木'],
-      stats: [['首領克制', 368], ['破防', 738], ['會心', 252], ['攻擊', 498], ['無', 0]]
+      stats: [['首領克制', 368], ['破防', 738], ['會心', 252], ['攻擊', 498], ['無', 0], ['無', 0], ['無', 0]]
     }
   ]
 };
@@ -946,6 +947,20 @@ const DEFAULT_STATE = {
 let miscSortMode = 'default';
 let ngSortMode = 'default';
 let lastOptResults = [];
+
+function normalizeWarehouseStats(stateObj) {
+  if (!stateObj || !Array.isArray(stateObj.warehouse)) return stateObj;
+  for (const ng of stateObj.warehouse) {
+    if (!Array.isArray(ng.stats)) ng.stats = [];
+    while (ng.stats.length < NG_SUB_COUNT) {
+      ng.stats.push(['無', 0]);
+    }
+    if (ng.stats.length > NG_SUB_COUNT) {
+      ng.stats = ng.stats.slice(0, NG_SUB_COUNT);
+    }
+  }
+  return stateObj;
+}
 
 function deepMerge(target, src) {
   if (!src || typeof src !== 'object') return target;
@@ -969,10 +984,10 @@ function loadInitialState() {
       if (parsed && parsed.B11 && !BOSS_PRESETS[parsed.B11]) {
         parsed.B11 = '六道冥途·苦海';
       }
-      return deepMerge(structuredClone(DEFAULT_STATE), parsed);
+      return normalizeWarehouseStats(deepMerge(structuredClone(DEFAULT_STATE), parsed));
     }
   } catch (e) {}
-  return structuredClone(DEFAULT_STATE);
+  return normalizeWarehouseStats(structuredClone(DEFAULT_STATE));
 }
 
 let S = loadInitialState();
@@ -998,7 +1013,7 @@ function savePreset(slot) {
 function loadPreset(slot) {
   const raw = localStorage.getItem('nsh_v311_preset_' + slot);
   if (!raw) { showToast(`配置 ${slot} 尚未存檔`); return; }
-  S = deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(raw));
+  S = normalizeWarehouseStats(deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(raw)));
   renderAll();
   showToast(`已讀取配置 ${slot}`);
 }
@@ -1905,6 +1920,8 @@ function renderWarehouseCard() {
     badge.className = eqCount === 6 ? 'badge green-badge' : 'badge gold-badge';
   }
 
+  const subIndices = Array.from({ length: NG_SUB_COUNT }, (_, i) => i);
+
   wrap.innerHTML = S.warehouse.map((ng, idx) => `
     <div class="wh-item ${ng.equipped ? 'equipped' : ''}">
       <div class="wh-top">
@@ -1931,7 +1948,7 @@ function renderWarehouseCard() {
         </div>
       </div>
       <div class="wh-subs">
-        ${[0,1,2,3,4].map(sIdx => {
+        ${subIndices.map(sIdx => {
           const pair = (ng.stats && ng.stats[sIdx]) || ['無', 0];
           return `<div class="wh-sub-cell">
             <select onchange="S.warehouse[${idx}].stats[${sIdx}][0]=this.value;saveState()">
@@ -1980,7 +1997,7 @@ function addWarehouseNg() {
     inPool: true,
     locked: false,
     elems: ['金','金','火','火','木'],
-    stats: [['攻擊', 498], ['會心', 252], ['破防', 738], ['身法', 85], ['無', 0]]
+    stats: [['攻擊', 498], ['會心', 252], ['破防', 738], ['身法', 85], ['無', 0], ['無', 0], ['無', 0]]
   });
   renderWarehouseCard();
   renderOptimizerTab();
@@ -2805,7 +2822,7 @@ function importConfig() {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        S = deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(reader.result));
+        S = normalizeWarehouseStats(deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(reader.result)));
         renderAll();
         showToast('成功導入配置 JSON');
       } catch (err) { alert('JSON 格式錯誤：' + err.message); }
@@ -2818,7 +2835,7 @@ function importConfig() {
 function resetDefault() {
   if (!confirm('確定要恢復為 3.1.1 預設面板與內功倉庫嗎？')) return;
   localStorage.removeItem('nsh_v311_opt_state');
-  S = structuredClone(DEFAULT_STATE);
+  S = normalizeWarehouseStats(structuredClone(DEFAULT_STATE));
   renderAll();
   showToast('已恢復 3.1.1 預設配置');
 }
