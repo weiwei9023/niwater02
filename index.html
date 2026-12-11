@@ -631,18 +631,19 @@
           </div>
         </div>
 
+        <div style="font-size:13.5px;color:var(--muted);margin-bottom:6px">周天需求：勾選才限制（至少達到所選等級）；沒勾選的元素隨機湊最高輸出組合。</div>
         <div class="form-grid" style="margin-bottom:10px">
           <div class="form-row">
-            <label style="color:#fbbf24">強制湊出「三金」</label>
-            <input type="checkbox" id="optMust3Gold" checked onchange="updateOptEstimate()">
+            <label style="color:#fbbf24"><input type="checkbox" id="optMust3Gold" checked onchange="updateOptEstimate()"> 希望湊出「金」</label>
+            <select id="optLvlGold" onchange="updateOptEstimate()"><option value="1">一級(4)</option><option value="2">二級(8)</option><option value="3" selected>三級(12)</option></select>
           </div>
           <div class="form-row">
-            <label style="color:#f87171">強制湊出「三火」</label>
-            <input type="checkbox" id="optMust3Fire" checked onchange="updateOptEstimate()">
+            <label style="color:#f87171"><input type="checkbox" id="optMust3Fire" checked onchange="updateOptEstimate()"> 希望湊出「火」</label>
+            <select id="optLvlFire" onchange="updateOptEstimate()"><option value="1">一級(4)</option><option value="2">二級(8)</option><option value="3" selected>三級(12)</option></select>
           </div>
           <div class="form-row">
-            <label style="color:#34d399">強制湊出「三木」</label>
-            <input type="checkbox" id="optMust3Wood" onchange="updateOptEstimate()">
+            <label style="color:#34d399"><input type="checkbox" id="optMust3Wood" onchange="updateOptEstimate()"> 希望湊出「木」</label>
+            <select id="optLvlWood" onchange="updateOptEstimate()"><option value="1">一級(4)</option><option value="2">二級(8)</option><option value="3" selected>三級(12)</option></select>
           </div>
           <div class="form-row">
             <label style="color:#38bdf8">實戰命中必滿 100%</label>
@@ -1009,7 +1010,7 @@ const DEFAULT_STATE = {
       stats: [['破防', 738], ['攻擊', 498], ['命中', 211], ['力量', 85], ['無', 0], ['無', 0], ['無', 0]]
     },
     {
-      id: 'ng_init_9', name: '逢虛', q: '靈韻', equipped: false, inPool: true, locked: false,
+      id: 'ng_init_9', name: '逢虛', q: '靈韻', equipped: false, inPool: true, locked: false, fengxu: true,
       elems: ['金', '金', '火', '木', '木'],
       stats: [['攻擊', 498], ['全元素攻擊', 297], ['會心', 252], ['身法', 85], ['無', 0], ['無', 0], ['無', 0]]
     },
@@ -1028,6 +1029,7 @@ let lastOptResults = [];
 function normalizeWarehouseStats(stateObj) {
   if (!stateObj || !Array.isArray(stateObj.warehouse)) return stateObj;
   for (const ng of stateObj.warehouse) {
+    if (ng.name === '逢虛' && ng.fengxu === undefined) ng.fengxu = true; // 逢虛天生6點隨機,舊存檔自動標記特殊位置
     if (!Array.isArray(ng.stats)) ng.stats = [];
     while (ng.stats.length < NG_SUB_COUNT) {
       ng.stats.push(['無', 0]);
@@ -1195,32 +1197,84 @@ function fmtSignedPct(v, d = 2) {
   return (pct >= 0 ? '+' : '') + pct.toFixed(d) + '%';
 }
 
-function calcZhouTianFromNgs(sixNgs) {
-  const counts = { '金': 0, '木': 0, '火': 0, '水': 0, '土': 0 };
-  for (const ng of (sixNgs || [])) {
-    for (const el of (ng.elems || [])) {
-      if (counts[el] !== undefined) counts[el]++;
+function isFengxuNg(ng) { return !!(ng && (ng.fengxu === true || (ng.name === '逢虛' && ng.fengxu !== false))); }
+function ztTierLevel(cnt) { return cnt >= 12 ? 3 : (cnt >= 8 ? 2 : (cnt >= 4 ? 1 : 0)); }
+function ztTierLabel(cnt, name) { const l = ztTierLevel(cnt); return l ? ('一二三'[l - 1] + name) : '無'; }
+function formatAlloc(alloc) {
+  if (!alloc) return '';
+  return ELEM_TYPES.filter(e => alloc[e] > 0).map(e => alloc[e] + e).join('');
+}
+// 逢虛規則(使用者實測邏輯):特殊位置天生6點隨機,後台自動補缺口往最高輸出分配。
+// 枚舉6點全部分配,依(金,火,木)等級去重(水/土無輸出效果),同等級取總等級最高、
+// 最接近下一級的代表分配(例:固定8金12火 -> 4金2木;固定含2水2土1木 -> 4金2水/4金2土補出一級)。
+function enumerateFengxuVariants(fixedCounts, points) {
+  if (!points) return [{ allocation: null, counts: { ...fixedCounts } }];
+  const byKey = new Map();
+  const alloc = { '金': 0, '木': 0, '火': 0, '水': 0, '土': 0 };
+  const scoreOf = counts => {
+    let tierSum = 0, progress = 0;
+    for (const e of ELEM_TYPES) {
+      tierSum += ztTierLevel(counts[e]);
+      if (counts[e] < 12) progress += (counts[e] % 4) * (['金', '火', '木'].includes(e) ? 2 : 1);
     }
+    return tierSum * 100 + progress;
+  };
+  const rec = (idx, left) => {
+    if (idx === ELEM_TYPES.length - 1) {
+      alloc[ELEM_TYPES[idx]] = left;
+      const counts = {};
+      for (const e of ELEM_TYPES) counts[e] = (fixedCounts[e] || 0) + alloc[e];
+      const key = [ztTierLevel(counts['金']), ztTierLevel(counts['火']), ztTierLevel(counts['木'])].join('/');
+      const cand = { allocation: { ...alloc }, counts, _score: scoreOf(counts) };
+      if (!byKey.has(key) || cand._score > byKey.get(key)._score) byKey.set(key, cand);
+      alloc[ELEM_TYPES[idx]] = 0;
+      return;
+    }
+    for (let v = 0; v <= left; v++) { alloc[ELEM_TYPES[idx]] = v; rec(idx + 1, left - v); }
+    alloc[ELEM_TYPES[idx]] = 0;
+  };
+  rec(0, points);
+  return [...byKey.values()];
+}
+function calcZhouTianFromNgs(sixNgs, allocation) {
+  const counts = { '金': 0, '木': 0, '火': 0, '水': 0, '土': 0 };
+  let fengxuPoints = 0;
+  for (const ng of (sixNgs || [])) {
+    if (isFengxuNg(ng)) { fengxuPoints += 6; continue; } // 逢虛6點不看手填elems,自動分配
+    for (const el of (ng.elems || [])) if (counts[el] !== undefined) counts[el]++;
   }
-  const tierLabel = (cnt, name) => {
-    if (cnt >= 12) return '三' + name;
-    if (cnt >= 8) return '二' + name;
-    if (cnt >= 4) return '一' + name;
-    return '無';
-  };
+  const fixedCounts = { ...counts };
+  if (allocation) for (const e of ELEM_TYPES) counts[e] += allocation[e] || 0;
   return {
-    gold: tierLabel(counts['金'], '金'),
-    fire: tierLabel(counts['火'], '火'),
-    wood: tierLabel(counts['木'], '木'),
-    counts
+    gold: ztTierLabel(counts['金'], '金'),
+    fire: ztTierLabel(counts['火'], '火'),
+    wood: ztTierLabel(counts['木'], '木'),
+    water: ztTierLabel(counts['水'], '水'),
+    earth: ztTierLabel(counts['土'], '土'),
+    levels: { '金': ztTierLevel(counts['金']), '火': ztTierLevel(counts['火']), '木': ztTierLevel(counts['木']), '水': ztTierLevel(counts['水']), '土': ztTierLevel(counts['土']) },
+    counts, fixedCounts, fengxuPoints, allocation: allocation || null
   };
+}
+// 目前佩戴含逢虛時,枚舉分配以K13最高者為準(受尋優勾選限制時由尋優另行枚舉)
+function bestZhouTianForEquipped(sixNgs) {
+  const base = calcZhouTianFromNgs(sixNgs);
+  if (!base.fengxuPoints) return base;
+  let best = null, bestK13 = -Infinity;
+  for (const v of enumerateFengxuVariants(base.fixedCounts, base.fengxuPoints)) {
+    const zt = calcZhouTianFromNgs(sixNgs, v.allocation);
+    let k13 = 0;
+    try { k13 = calcEngine({ ...S, C39: zt.gold, C40: zt.fire, C41: zt.wood, ng: sixNgs.map(x => ({ name: x.name, q: x.q })) }, { _fast: true }).K13; } catch (e) {}
+    if (k13 > bestK13) { bestK13 = k13; best = zt; }
+  }
+  return best || base;
 }
 
 function syncEquippedFromWarehouse() {
   const eq6 = (S.warehouse || []).filter(x => x.equipped).slice(0, 6);
   S.ng = eq6.map(x => ({ name: x.name, q: x.q }));
   while (S.ng.length < 6) S.ng.push({ name: '其他', q: '普通' });
-  const zt = calcZhouTianFromNgs(eq6);
+  const zt = bestZhouTianForEquipped(eq6);
+  S._ztAlloc = zt.allocation ? formatAlloc(zt.allocation) : '';
   S.C39 = zt.gold;
   S.C40 = zt.fire;
   S.C41 = zt.wood;
@@ -1770,8 +1824,10 @@ function calcSingleGearProfile(equipMap, st, ctx) {
   const wOpts = [st.O57, st.P57, st.O58, st.P58];
   dHs  += wOpts.filter(x=>x==='忽視').length*300*cnt('獨珍武器');
   dPf  += wOpts.filter(x=>x==='破防').length*900*cnt('獨珍武器');
-  dAtk += 3597*cnt('獨珍武器') + wOpts.filter(x=>x==='攻擊').length*600*cnt('獨珍武器');
-  dEl  += 3116*cnt('獨珍武器') + wOpts.filter(x=>x==='屬攻').length*400*cnt('獨珍武器');
+  // 獨珍武器(巫陵·凌淵潮潮槍137):基礎攻3597+詞綴攻1555=5152,元素2210+詞綴906=3116,力量/氣海211;
+  // 特殊+600攻/+400元素即詞條1-4下拉選「攻擊/屬攻」時計入,勿另加固定值造成雙算。選攻擊+屬攻時總攻5752/元素3516。
+  dAtk += (3597+1555)*cnt('獨珍武器') + wOpts.filter(x=>x==='攻擊').length*600*cnt('獨珍武器');
+  dEl  += (2210+906)*cnt('獨珍武器') + wOpts.filter(x=>x==='屬攻').length*400*cnt('獨珍武器');
   dQh  += 211*cnt('獨珍武器');
 
   const getTier = name => (String(name).includes('百煉') || String(name).includes('紫裝')) ? GEAR_TIER_DATA[name] : null;
@@ -2058,7 +2114,7 @@ function renderWarehouseCard() {
           <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:${ng.equipped?'var(--green)':'var(--muted)'};font-weight:600">
             <input type="checkbox" ${ng.equipped?'checked':''} onchange="toggleWarehouseEquip(${idx}, this.checked)"> 目前佩戴
           </label>
-          <select style="width:108px" onchange="S.warehouse[${idx}].name=this.value;syncEquippedFromWarehouse();recalc();validateInputs(true)">
+          <select style="width:108px" onchange="S.warehouse[${idx}].name=this.value;S.warehouse[${idx}].fengxu=(this.value==='逢虛');syncEquippedFromWarehouse();renderWarehouseCard();recalc();validateInputs(true)">
             ${NG_LIST.map(n => `<option ${ng.name===n?'selected':''}>${n}</option>`).join('')}
           </select>
           <select style="width:62px" onchange="S.warehouse[${idx}].q=this.value;syncEquippedFromWarehouse();recalc()">
@@ -2067,7 +2123,10 @@ function renderWarehouseCard() {
           </select>
         </div>
         <div class="wh-elems">
-          ${[0,1,2,3,4].map(eIdx => {
+          <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;font-size:13px;color:var(--gold)" title="逢虛特殊位置:天生6點屬性隨機,自動補缺口往最高輸出分配">
+            <input type="checkbox" ${isFengxuNg(ng)?'checked':''} onchange="S.warehouse[${idx}].fengxu=this.checked;syncEquippedFromWarehouse();renderWarehouseCard();renderOptimizerTab();recalc()"> 逢虛位
+          </label>
+          ${isFengxuNg(ng) ? `<span style="font-size:13px;color:var(--gold)">6點自動分配</span>` : [0,1,2,3,4].map(eIdx => {
             const curEl = (ng.elems && ng.elems[eIdx]) || '金';
             return `<select class="el-sel el-${curEl}" onchange="onWhElemChange(${idx}, ${eIdx}, this.value)">
               ${ELEM_TYPES.map(et => `<option value="${et}" ${curEl===et?'selected':''}>${et}</option>`).join('')}
@@ -2203,7 +2262,7 @@ function renderOptimizerTab() {
   }).join('');
 
   poolWrap.innerHTML = S.warehouse.map((ng, idx) => {
-    const elStr = (ng.elems || []).map(e => `<span class="el-${e}" style="font-weight:700">${e}</span>`).join('');
+    const elStr = isFengxuNg(ng) ? '<span style="color:var(--gold);font-weight:700">逢虛6點自動</span>' : (ng.elems || []).map(e => `<span class="el-${e}" style="font-weight:700">${e}</span>`).join('');
     const topStats = (ng.stats || []).filter(x => x[0] !== '無' && safeNum(x[1]) > 0).slice(0, 3).map(x => `${x[0]}+${x[1]}`).join(' ');
     return `
       <div class="ng-pool-card ${ng.locked ? 'locked' : (ng.inPool ? 'included' : '')}">
@@ -2289,6 +2348,7 @@ function setOptPreset(mode) {
   const g = document.getElementById('optMust3Gold');
   const f = document.getElementById('optMust3Fire');
   const w = document.getElementById('optMust3Wood');
+  for (const id of ['optLvlGold', 'optLvlFire', 'optLvlWood']) { const el = document.getElementById(id); if (el) el.value = '3'; }
   if (mode === '3g3f') { g.checked = true; f.checked = true; w.checked = false; }
   else if (mode === '3g3w') { g.checked = true; f.checked = false; w.checked = true; }
   else { g.checked = false; f.checked = false; w.checked = false; }
@@ -2364,9 +2424,11 @@ function runAutoOptimizer() {
   }
 
   const t0 = performance.now();
-  const must3Gold = document.getElementById('optMust3Gold').checked;
-  const must3Fire = document.getElementById('optMust3Fire').checked;
-  const must3Wood = document.getElementById('optMust3Wood').checked;
+  const ztReq = {};
+  for (const [elem, chkId, lvlId] of [['金','optMust3Gold','optLvlGold'], ['火','optMust3Fire','optLvlFire'], ['木','optMust3Wood','optLvlWood']]) {
+    const chk = document.getElementById(chkId), lvl = document.getElementById(lvlId);
+    if (chk && chk.checked) ztReq[elem] = lvl ? safeNum(lvl.value, 3) : 3; // 勾選才限制(至少該等級),沒勾隨機湊最高
+  }
   const mustFullHit = document.getElementById('optMustFullHit').checked;
   const minElemPen = safeNum(document.getElementById('optMinElemPen').value) / 100;
 
@@ -2411,12 +2473,17 @@ function runAutoOptimizer() {
     if (chosen.length === need) {
       const six = [...locked, ...chosen];
       if (duplicateNames(six.map(x => x.name)).length) return; // 同名內功不可同時佩戴
-      const zt = calcZhouTianFromNgs(six);
-      if (must3Gold && zt.gold !== '三金') return;
-      if (must3Fire && zt.fire !== '三火') return;
-      if (must3Wood && zt.wood !== '三木') return;
+      const ztBase = calcZhouTianFromNgs(six);
+      // 逢虛6點枚舉分配(去重後取Pareto前緣:等級全面不劣於他者才保留),受勾選等級限制
+      let variants = enumerateFengxuVariants(ztBase.fixedCounts, ztBase.fengxuPoints)
+        .map(v => calcZhouTianFromNgs(six, v.allocation))
+        .filter(zt => Object.entries(ztReq).every(([e, lvl]) => zt.levels[e] >= lvl));
+      variants = variants.filter(a => !variants.some(b => b !== a &&
+        b.levels['金'] >= a.levels['金'] && b.levels['火'] >= a.levels['火'] && b.levels['木'] >= a.levels['木'] &&
+        (b.levels['金'] > a.levels['金'] || b.levels['火'] > a.levels['火'] || b.levels['木'] > a.levels['木'])));
+      if (!variants.length) return;
       const stSum = calcSixNgStats(six, S, baseRes);
-      validNgCombos.push({
+      for (const zt of variants) validNgCombos.push({
         six,
         zt,
         ngTraits: six.map(x => ({ name: x.name, q: x.q })),
@@ -2493,7 +2560,7 @@ function runAutoOptimizer() {
   if (top5.length === 0) {
     resWrap.innerHTML = `<div style="padding:20px;background:#10182b;border:1px solid var(--red);border-radius:8px;color:#fecaca">
       <strong>沒有找到符合全部篩選條件的搭配！</strong><br/>
-      <span style="font-size:14px;color:var(--muted)">建議嘗試取消「強制三木」或放寬「實戰命中必滿 100%」，再重新執行尋優。</span>
+      <span style="font-size:14px;color:var(--muted)">建議嘗試取消周天勾選、降低希望等級，或放寬「實戰命中必滿 100%」，再重新執行尋優。</span>
     </div>`;
     return;
   }
@@ -2546,7 +2613,7 @@ function runAutoOptimizer() {
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--muted);margin-bottom:6px">
-          <span>周天：<strong style="color:var(--gold)">${ztTags}</strong></span>
+          <span>周天：<strong style="color:var(--gold)">${ztTags}</strong>${item.ngCombo.zt.allocation ? `（逢虛分配 ${formatAlloc(item.ngCombo.zt.allocation)}）` : ''}</span>
           <span>實戰命中：<strong style="color:${item.sim.K11>=0.9999?'var(--green)':'var(--gold)'}">${fmtPct(item.sim.K11)}</strong></span>
           <span>實戰會心：<strong style="color:#f8fafc">${fmtPct(item.sim.K10)}</strong></span>
           <span>元素穿透：<strong style="color:#f8fafc">${fmtPct(item.sim.K9)}</strong></span>
@@ -2707,7 +2774,7 @@ function recalc() {
   const ztBadge = document.getElementById('ztSummaryBadge');
   if (ztBadge) {
     const ztStr = [S.C39, S.C40, S.C41].filter(x => x && x !== '無').join(' · ') || '未湊出周天';
-    ztBadge.textContent = `當前周天：${ztStr}`;
+    ztBadge.textContent = `當前周天：${ztStr}${S._ztAlloc ? `（逢虛分配 ${S._ztAlloc}）` : ''}`;
   }
   const mainHint = document.getElementById('mainAttrHint');
   if (mainHint) mainHint.textContent = `主屬性：${r.cls.mainAttr}`;
