@@ -1014,10 +1014,10 @@ function calcEngine(st, ov = {}) {
   const AG53 = (st.C92 === '開啟' ? C93 : G55 * G56) / (1 + Y19 + Y20 + Y21);
   const AG54 = (st.C92 === '開啟' ? C94 : G55 * (1 - C98 - C95 - G56)) / (1 + Y20 + Y21);
   const AG55 = C95 / (1 + Y21);
-  const AG56 = (st.C92 === '開啟' ? C96 : (1 - G55) * G56) / (1 + Y19 + Y20);
+  const AG56_pool = (st.C92 === '開啟' ? C96 : (1 - G55) * G56) / (1 + Y19 + Y20);
   const AG57 = (st.C92 === '開啟' ? C97 : (1 - G55) * (1 - C98 - C95 - G56)) / (1 + Y20);
   const AG58 = C98;
-  const agSum = AG53 + AG54 + AG55 + AG56 + AG57 + AG58;
+  const agSum = AG53 + AG54 + AG55 + AG56_pool + AG57 + AG58;
   const Y34 = agSum > 0.0001 ? 1 / agSum : 1;
   const Y35 = Math.max((Y17 + dKzp) * AB23 + Y18 * AB24, 0.01);
   const Y36 = Y33 * Y35 * Y34;
