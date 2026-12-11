@@ -1,3 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>逆水寒手遊｜賽季全職業收益與換裝內功模擬器</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card2: #162032; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --accent2: #818cf8;
+    --green: #34d399; --red: #f87171; --gold: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+  header { background: linear-gradient(135deg, #1e293b, #0f172a); border-bottom: 1px solid var(--border); padding: 12px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 50; }
+  header h1 { margin: 0; font-size: 16px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { background: #273549; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; transition: .15s; }
+  button:hover { background: #334155; border-color: var(--accent); }
+  button.primary { background: #0284c7; border-color: #38bdf8; font-weight: 600; }
+  button.primary:hover { background: #0369a1; }
+  button.danger { border-color: #7f1d1d; color: #fca5a5; }
+  button.sm { padding: 3px 8px; font-size: 11px; }
+
+  .kpi-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 10px 18px; background: #131c2e; border-bottom: 1px solid var(--border); }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .kpi.highlight { border-color: var(--gold); background: linear-gradient(145deg, #272318, #1e293b); }
+  .kpi .label { color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+  .kpi .val { font-size: 16px; font-weight: 700; color: var(--accent); }
+  .kpi.highlight .val { color: var(--gold); font-size: 18px; }
+  .kpi .hint { font-size: 10.5px; margin-top: 2px; color: var(--muted); }
+  .kpi .hint.warn { color: var(--red); }
+  .kpi .hint.ok { color: var(--green); }
+
+  .tabs { display: flex; gap: 6px; padding: 8px 18px 0; border-bottom: 1px solid var(--border); background: #111827; flex-wrap: wrap; }
+  .tab { padding: 8px 16px; border-radius: 8px 8px 0 0; background: transparent; border: 1px solid transparent; border-bottom: none; color: var(--muted); font-weight: 600; }
+  .tab.active { background: var(--bg); color: var(--accent); border-color: var(--border); }
+
+  .container { padding: 14px 18px 40px; max-width: 1640px; margin: 0 auto; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid-panel { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; }
+  @media (max-width: 1150px) { .grid-2, .grid-3, .grid-panel { grid-template-columns: 1fr; } }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 7px; margin-bottom: 10px; gap: 8px; }
+  .card-header h2 { margin: 0; font-size: 14px; color: var(--accent); }
+  .card h3 { margin: 12px 0 6px; font-size: 12.5px; color: var(--gold); border-left: 3px solid var(--gold); padding-left: 7px; }
+
+  .top-select-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+  .stat-4cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 900px) { .stat-4cols { grid-template-columns: repeat(2, 1fr); } }
+  .stat-col { background: rgba(15,23,42,0.45); border: 1px solid rgba(51,65,85,0.7); border-radius: 7px; padding: 7px; display: flex; flex-direction: column; gap: 5px; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px 10px; }
+  .form-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--card2); padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(51,65,85,0.55); }
+  .form-row label { color: #cbd5e1; font-size: 12px; white-space: nowrap; }
+  input, select { background: #0f172a; color: var(--text); border: 1px solid #475569; border-radius: 5px; padding: 3px 6px; font-size: 12px; width: 108px; text-align: right; }
+  select { text-align: left; width: 118px; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid var(--border); padding: 5px 7px; text-align: right; }
+  th { background: #162032; color: var(--muted); text-align: center; font-weight: 600; }
+  td:first-child, td.left { text-align: left; }
+  tr:hover td { background: rgba(56,189,248,0.06); }
+  .pos { color: var(--green); font-weight: 600; }
+  .neg { color: var(--red); font-weight: 600; }
+  .gold { color: var(--gold); font-weight: 700; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11px; background: rgba(56,189,248,0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.3); }
+
+  .bar-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .bar-bg { width: 46px; height: 6px; background: #0f172a; border-radius: 4px; overflow: hidden; flex-shrink: 0; }
+  .bar-fill { height: 100%; background: var(--green); border-radius: 4px; }
+  .bar-fill.gold-fill { background: var(--gold); }
+
+  .ng-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .ng-card { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 9px; }
+  .ng-card .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 4px; }
+  .dual-input { display: flex; gap: 4px; }
+  .dual-input select { width: 92px; }
+  .dual-input select:last-child { width: 64px; }
+  .buff-disabled { opacity: 0.45; pointer-events: none; }
+
+  details.fold-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+  details.fold-card > summary { list-style: none; padding: 11px 14px; cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; background: #192438; }
+  details.fold-card > summary::-webkit-details-marker { display: none; }
+  details.fold-card > summary::after { content: "▼ 展開檢視"; font-size: 11.5px; color: var(--muted); font-weight: 400; }
+  details.fold-card[open] > summary::after { content: "▲ 收合區塊"; }
+  details.fold-card .fold-body { padding: 12px 14px; border-top: 1px solid var(--border); }
+
+  .toast { position: fixed; bottom: 18px; right: 18px; background: #0284c7; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,0.45); opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; z-index: 99; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>逆水寒手遊｜賽季全職業收益與換裝模擬器 <span class="badge">三頁精簡整合版</span></h1>
+  <div class="toolbar">
+    <button class="primary" onclick="saveSlot('A')">存A</button>
+    <button onclick="loadSlot('A')">讀A</button>
+    <button class="primary" onclick="saveSlot('B')">存B</button>
+    <button onclick="loadSlot('B')">讀B</button>
+    <button class="primary" onclick="saveSlot('C')">存C</button>
+    <button onclick="loadSlot('C')">讀C</button>
+    <button onclick="exportConfig()">匯出 JSON</button>
+    <button onclick="importConfig()">導入 JSON</button>
+    <button class="danger" onclick="resetDefault()">恢復默認</button>
+  </div>
+</header>
+
+<div class="kpi-bar" id="kpiBar"></div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab(0)">1. 核心面板與搭配</button>
+  <button class="tab" onclick="switchTab(1)">2. 收益總覽與極限曲線</button>
+  <button class="tab" onclick="switchTab(2)">3. 換裝與內功套路對比</button>
+</div>
+
+<div class="container">
+  <!-- 分頁 1 -->
+  <div class="tab-pane active" id="pane0">
+    <div class="grid-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>人物基礎面板與目標選擇</h2>
+          <span class="badge" id="classTagBadge">載入中...</span>
+        </div>
+        <div id="panelInputs"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2>BOSS / 木樁屬性明細</h2>
+          <span style="font-size:11px;color:var(--muted)">修改數值自動切換為自訂</span>
+        </div>
+        <div class="form-grid" id="customBossInputs"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2>流派、打造、特質與內功周天</h2>
+          <span style="font-size:11px;color:var(--gold)" id="mainAttrHint"></span>
+        </div>
+        <div id="buildInputs"></div>
+        <h3>當前已裝配 6 內功</h3>
+        <div id="equippedNgInputs"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>團隊增益與實戰輔助環境</h2>
+          <span id="buffStatusBadge" class="badge">目前：關閉</span>
+        </div>
+        <div id="buffInputsContainer"></div>
+      </div>
+    </div>
+
+    <details class="fold-card">
+      <summary>高級參數設置（技能占比 / 覆蓋率 / 硬核乘區 / 即時池子監控）</summary>
+      <div class="fold-body">
+        <div class="grid-2">
+          <div class="card" style="margin-bottom:0">
+            <div class="card-header"><h2>技能占比與特殊覆蓋率設置</h2></div>
+            <div class="form-grid" id="advInputs"></div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-header"><h2>技強乘區硬核細分（總和建議為 100%）</h2></div>
+              <div class="form-grid" id="hardcoreInputs"></div>
+            </div>
+            <div class="card" style="margin-bottom:0">
+              <div class="card-header"><h2>底層即時計算乘區監控（除錯參考）</h2></div>
+              <table id="debugPoolTable"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- 分頁 2 -->
+  <div class="tab-pane" id="pane1">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2>全屬性「等效詞條」邊際收益曲線 (-10 ~ +24 詞條)</h2>
+          <span style="font-size:11px;color:var(--muted)">移動滑鼠檢視各階段邊際</span>
+        </div>
+        <div id="marginalSvgWrap"></div>
+        <div id="marginalHoverInfo" style="margin-top:8px;padding:7px 10px;background:#11192a;border-radius:6px;border:1px solid var(--border);min-height:36px"></div>
+        <h3>當前面板「每 1 詞條」堆疊優先級排行</h3>
+        <table id="statPriorityTable"></table>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>單一屬性「極限曲線」深度檢視</h2>
+          <div>
+            <select id="curveStatSelect" style="width:130px" onchange="renderCurveTab()">
+              <option value="C20">忽視抗性 (看滿穿透)</option>
+              <option value="C21">命中 (看滿命中)</option>
+              <option value="C18">破防</option>
+              <option value="C14">攻擊</option>
+              <option value="C19">元素攻擊</option>
+              <option value="C22">會心</option>
+              <option value="C15">首領/建築克制</option>
+            </select>
+          </div>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">
+          實線：相較於 0 該屬性時的累計總傷害提升% ｜ 虛線：每 +100 點邊際提升% ｜ 黃線：當前數值 ｜ 紅線：滿穿透/滿命中上限
+        </div>
+        <div id="limitSvgWrap"></div>
+        <div id="limitHoverInfo" style="margin-top:8px;padding:7px 10px;background:#11192a;border-radius:6px;border:1px solid var(--border);min-height:36px"></div>
+        <div id="limitSummaryBox" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <h2>常用內功收益（普通 vs 靈韻）</h2>
+          <div>
+            <button class="sm" onclick="setNgSort('default')">預設</button>
+            <button class="sm" onclick="setNgSort('p')">普通↓</button>
+            <button class="sm" onclick="setNgSort('l')">靈韻↓</button>
+          </div>
+        </div>
+        <table id="ngYieldTable"></table>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>武蘊節點 &amp; 雜項丹藥/增益收益</h2>
+          <div>
+            <button class="sm" onclick="setMiscSort('default')">預設</button>
+            <button class="sm" onclick="setMiscSort('yield')">高到低↓</button>
+          </div>
+        </div>
+        <table id="miscYieldTable"></table>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-header"><h2>武器 &amp; 鞋子打造純特技收益</h2></div>
+          <table id="forgingTable"></table>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>武器打造（含副屬性）自訂對比</h2></div>
+          <div style="overflow-x:auto"><table id="customForgingTable"></table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h2>單屬性即時收益試算</h2></div>
+        <table id="singleStatTable"></table>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2>多屬性同時增減試算（支持正負值）</h2>
+          <button class="sm" onclick="clearMultiStats()">清空數值</button>
+        </div>
+        <div class="form-grid" id="multiStatInputs"></div>
+        <div class="form-row" style="margin-top:12px;border-color:var(--gold);padding:8px 12px">
+          <label><strong class="gold">綜合期望傷害變化 (J70)</strong></label>
+          <span id="j70Result" class="gold" style="font-size:17px">+0.00%</span>
+        </div>
+      </div>
+    </div>
+
+    <details class="fold-card">
+      <summary>內功 1~4 詞條數值收益參考表（可自訂各詞條數值）</summary>
+      <div class="fold-body">
+        <div style="overflow-x:auto"><table id="substatRefTable"></table></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- 分頁 3 -->
+  <div class="tab-pane" id="pane2">
+    <div class="card" style="padding:8px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <span style="font-weight:600;color:var(--accent)">顯示模組篩選：</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="sm primary" id="btnFilterAll" onclick="filterPane2('all')">全部顯示</button>
+        <button class="sm" id="btnFilterEquip" onclick="filterPane2('equip')">僅看裝備換裝對比</button>
+        <button class="sm" id="btnFilterNgSet" onclick="filterPane2('ngset')">僅看 6 內功套路對比</button>
+        <button class="sm" id="btnFilterNgSingle" onclick="filterPane2('ngsingle')">僅看自命名內功單顆計算機</button>
+      </div>
+    </div>
+
+    <div id="secEquipCompare">
+      <div class="card">
+        <div class="card-header">
+          <h2>裝備換裝對比（原面板穿搭 vs 新套路穿搭）</h2>
+          <div style="display:flex;align-items:center;gap:10px">
+            <button class="sm" onclick="copyOldToNewEquip()">新套路複製原穿搭</button>
+            <span>換裝總收益：<strong id="equipTotalYield" class="gold" style="font-size:17px">+0.00%</strong></span>
+          </div>
+        </div>
+        <div class="form-grid" id="equipCommonInputs" style="margin-bottom:10px"></div>
+        <div class="grid-2">
+          <div>
+            <h3>部位裝備選擇</h3>
+            <table id="equipCompareTable"></table>
+          </div>
+          <div>
+            <h3>打造數值與額外屬性變化</h3>
+            <table id="equipForgingDiffTable"></table>
+            <h3>換裝淨屬性差值明細</h3>
+            <table id="equipDeltaTable"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="secNgSetCompare">
+      <div class="card">
+        <div class="card-header">
+          <h2>6 內功套路整體對比（特性 + 詞條差值）</h2>
+          <div>
+            特性差：<strong id="ngSetTraitDiff" class="pos">+0.00%</strong> ｜
+            詞條差：<strong id="ngSetStatDiff" class="pos">+0.00%</strong> ｜
+            總收益：<strong id="ngSetTotalDiff" class="gold" style="font-size:16px">+0.00%</strong>
+          </div>
+        </div>
+        <div class="grid-2" id="ngSetCompareContainer"></div>
+      </div>
+    </div>
+
+    <div id="secNgSingle">
+      <div class="card">
+        <div class="card-header">
+          <h2>自命名內功單顆計算機（最多支援 7 顆，選「已裝配」自動計入現有扣除）</h2>
+        </div>
+        <div class="ng-card-grid" id="customNgCards"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CLASS_INFO = {
+  '滄瀾': { elem: '元素-潮生宮', mainAttr: '力量', bigTrait: '滄瀾', tags: '爆發/群體', cov: 0.45 },
+  '玄機': { elem: '元素-白帝城', mainAttr: '氣海', bigTrait: '玄機', tags: '爆發/群體', cov: 0.50 },
+  '神相': { elem: '元素-白帝城', mainAttr: '氣海', bigTrait: '神相', tags: '持續/群體', cov: 0.65 },
+  '龍吟': { elem: '元素-謫仙島', mainAttr: '氣海', bigTrait: '龍吟', tags: '持續/單體', cov: 0.55 },
+  '碎夢': { elem: '元素-謫仙島', mainAttr: '力量', bigTrait: '碎夢', tags: '爆發/單體', cov: 0.60 },
+  '血河': { elem: '元素-碧血營', mainAttr: '力量', bigTrait: '血河', tags: '持續/群體', cov: 0.50 },
+  '鐵衣': { elem: '元素-碧血營', mainAttr: '力量', bigTrait: '鐵衣', tags: '爆發/群體', cov: 0.40 },
+  '九靈': { elem: '元素-藥王穀', mainAttr: '氣海', bigTrait: '九靈', tags: '持續/群體', cov: 0.55 },
+  '素問': { elem: '元素-藥王穀', mainAttr: '氣海', bigTrait: '素問', tags: '持續/群體', cov: 0.50 },
+  '潮光': { elem: '元素-潮生宮', mainAttr: '氣海', bigTrait: '潮光', tags: '持續/群體', cov: 0.55 }
+};
+
+const BOSS_PRESETS = {
+  '141級木樁': [22500, 1200, 5600, 5200, 4600, 26000, 12500, 6500, 8800, '首領'],
+  '英雄團本首領': [26800, 1800, 6800, 6100, 5400, 28500, 13800, 7200, 9600, '首領'],
+  '榮譽挑戰首領': [31000, 2400, 7900, 6900, 6200, 31000, 15000, 8000, 10500, '首領'],
+  '幫戰防禦塔': [18500, 0, 4200, 3800, 3200, 22000, 11000, 5200, 7500, '建築'],
+  '自訂boss屬性': null
+};
+
+const NG_LIST = [
+  '無','破戟','汲川','破釜','點明爐','斷金戈','鳴幹戈','破霄摧星','掠時紋','盈濟','嘯淩雲','狩穹',
+  '梵鈴訣','銳鋒','熔甲','逢虛','蕩江鬥·金','蕩江鬥·木','蕩江鬥·火','昆吾斷玉','日月兩儀',
+  '灼鋒淨域','鈞聲','斬焰訣','破重雲','攬狂風'
+];
+
+const WEAPON_FORGINGS = ['無','嘯鯨掀濤','照罪赦淵','裁諭破願','青刃掠森'];
+const SHOE_FORGINGS = ['無','傾淚絳華','汲厄頌殤','狩魁蕩蒼','凜脈催元'];
+const SMALL_TRAITS = ['無','催魂蠱','向天歌','烈焰槍','刀意','乘風','聚勢','鷹眼','青龍借劍','浩氣','金鼓博徒','鐵臂','一線牽','劍心','役鬼','雪魄','黃鐘六律','孤身破陣','凱歌','躍龍門'];
+
+const GEAR_TIER_DATA = {
+  '141百煉': { w5:242, sk:3102, pf:4274, hs:730, hx:3786, stmz:499, stgj:1555, yfel:2200, jzhs:946, jzmz:2853, xlgj:2229, xlel:1038, t4:2800, t2:1400, kzp:0.04 },
+  '139百煉': { w5:226, sk:2899, pf:3995, hs:660, hx:3307, stmz:453, stgj:1395, yfel:2056, jzhs:783, jzmz:2539, xlgj:2001, xlel:906, t4:2500, t2:1250, kzp:0.035 },
+  '137百煉': { w5:211, sk:2709, pf:3604, hs:600, hx:2993, stmz:410, stgj:1280, yfel:1832, jzhs:732, jzmz:2373, xlgj:1748, xlel:820, t4:2200, t2:1100, kzp:0.03 },
+  '137紫裝': { w5:190, sk:2431, pf:3200, hs:540, hx:2700, stmz:370, stgj:1150, yfel:1600, jzhs:657, jzmz:2154, xlgj:1525, xlel:720, t4:1900, t2:950, kzp:0.025 }
+};
+
+const EQUIP_SLOTS = [
+  { key:'weapon', label:'武器', opts:['141百煉','139百煉','獨珍武器'] },
+  { key:'helm',   label:'頭盔', opts:['141百煉','139百煉','137百煉','殷萬敵·斷義天殘盔·一三九·氣海/力量','藍無意·風月盡歡顏·一三七','藍無意·風月盡歡顏·紫'] },
+  { key:'armor',  label:'上衣', opts:['141百煉','139百煉','137百煉','巫雅·素璃淨蓮袍·一四一·身法','巫雅·素璃淨蓮袍·一四一·幸運','巫雅·素璃淨蓮袍·一四一·氣海/力量','清蕊·霜霧渡魂裳·一三九·氣海/力量','梨園戲·霜楓驚鴻袍','墨不逆·委蛻塵雪裳·英雄','墨不逆·彌堅暴鱗甲·英雄','墨不逆衣服·一二五'] },
+  { key:'wrist',  label:'護腕', opts:['141百煉','139百煉','137百煉','蒼離·鯨鱗碧濤腕·一三九·氣海/力量','問鬼·烏啼驚夜腕·一三七','問鬼·烏啼驚夜腕·紫'] },
+  { key:'glove',  label:'手套', opts:['141百煉','139百煉','137百煉','鬼尊·懸絲馭傀手·一三七','鬼尊·懸絲馭傀手·紫','化鯨·鯨襲噬淵手·一三七','化鯨·鯨襲噬淵手·紫'] },
+  { key:'belt',   label:'腰帶', opts:['141百煉','139百煉','137百煉','赤虎蛟·逆鱗虯骨帶·一三五','聖巫·蒙塵舊滌·英雄'] },
+  { key:'boots',  label:'鞋子', opts:['141百煉','139百煉','137百煉','李白·破霧行雲履·英雄'] },
+  { key:'neck',   label:'項鍊', opts:['141百煉','139百煉','137百煉','賈寶玉·通靈寶玉·木石盟·一三七','巫雅·璃海幽珠·一四一·身法','巫雅·璃海幽珠·一四一·幸運','幻海蜃·定潮安瀾鏈'] },
+  { key:'brace1', label:'手鐲 1', opts:['141百煉','139百煉','137百煉','朱顏·卻火神翎·一四一·身法','朱顏·卻火神翎·一四一·幸運','流年·碧葉同心玨','王熙鳳·風月寶鑒·一三七','林黛玉·絳珠仙草·木石盟·一三七','千弈·連橫同契珞','無寂·陰陽惑心傘·一四一·身法','無寂·陰陽惑心傘·一四一·幸運','天后·海晏定瀾珠'] },
+  { key:'brace2', label:'手鐲 2', opts:['141百煉','139百煉','137百煉','朱顏·卻火神翎·一四一·身法','朱顏·卻火神翎·一四一·幸運','流年·碧葉同心玨','王熙鳳·風月寶鑒·一三七','林黛玉·絳珠仙草·木石盟·一三七','千弈·連橫同契珞','無寂·陰陽惑心傘·一四一·身法','無寂·陰陽惑心傘·一四一·幸運','天后·海晏定瀾珠'] },
+  { key:'ring1',  label:'戒指 1', opts:['141百煉','139百煉','137百煉','PVE橙戒·一四一','PVP橙戒·一四一','浮墨·千帆無恨戒','無常·亦有道','金鱗·龍睛石戒','雲皎·蜃影鳴環·一三九'] },
+  { key:'ring2',  label:'戒指 2', opts:['141百煉','139百煉','137百煉','PVE橙戒·一四一','PVP橙戒·一四一','浮墨·千帆無恨戒','無常·亦有道','金鱗·龍睛石戒','雲皎·蜃影鳴環·一三九'] }
+];
+
+const DEFAULT_STATE = {
+  B8:'滄瀾', B11:'141級木樁',
+  D4:22500, E4:1200, F4:5600, G4:5200, H4:4600, I4:26000, J4:12500, K4:6500, L4:8800, M4:'首領',
+  C14:32000, C15:24000, C16:12000, C17:15000, C18:19500, C19:14200, C20:4200, C21:6200, C22:13500, C23:235, C24:18,
+  C25:3800, C26:2600, C27:2200, C28:1800,
+  C30:'爆發', B31:'嘯鯨掀濤', C31:'橙', B32:'傾淚絳華', C32:'橙',
+  C33:'神相', C34:'玄機', C35:'催魂蠱', B36:'向天歌', C36:'烈焰槍', B37:'刀意', C37:'乘風', B38:'鷹眼', C38:'聚勢',
+  C39:'三金', C40:'三火', C41:'無',
+  B48:'雲影濯香', C48:'淩雲', B49:'鋒徹寒淵', C49:'淩雲', C50:'有', C51:'有',
+  C52:0, C53:0, C54:0, C55:0, C56:'相思門', C57:42, C58:'135', C59:'開', C60:1, C61:'無',
+  E8:'關', G11:'是', G12:'是', G13:0.08, G14:0.10, G15:0.10, G16:1200, G17:600, G48:'10級',
+  G18:'靈韻', G19:'靈韻', G20:'攜', G21:'攜', G23:'靈韻', G24:'攜', G25:'攜', G26:'攜', G27:'碧海靈佑', G28:'攜', G29:'攜',
+  G30:'有', G31:'芳心妙愈', G32:'有', G33:0.85, G34:'橙', G35:0.5, G36:'長歌獻君', G37:'英雄', G38:'有', G39:'化境及以上', G40:0.45,
+  G41:'有', G42:'有', G43:'有', G44:'橙', G46:'有', G47:0.4, G49:'2個', G50:'2個', G51:'2個', G52:'2個',
+  G55:72, G56:40, C70:0.35, C71:4.5, C72:3.2, C73:3.5, C75:'是', C76:28, C77:0.04, C78:0.35, C79:180, C80:2.5,
+  C82:43, C83:85, C84:45, C85:50, C86:45, C87:60, C88:65, C89:55, C90:60, C91:50, AI61:12, AI62:'善惡斷·伶音',
+  C92:'關閉', C93:30, C94:35, C95:7, C96:10, C97:15, C98:3,
+  ng: [
+    { name:'破戟', q:'靈韻' }, { name:'汲川', q:'靈韻' }, { name:'破釜', q:'靈韻' },
+    { name:'昆吾斷玉', q:'普通' }, { name:'日月兩儀', q:'靈韻' }, { name:'嘯淩雲', q:'普通' }
+  ],
+  cf: [
+    { name:'嘯鯨掀濤', q:'橙', min:450, max:650, el:320 },
+    { name:'照罪赦淵', q:'橙', min:450, max:650, el:320 },
+    { name:'裁諭破願', q:'橙', min:450, max:650, el:320 },
+    { name:'青刃掠森', q:'橙', min:450, max:650, el:320 },
+    { name:'嘯鯨掀濤', q:'紫', min:350, max:520, el:240 },
+    { custom:0.045, min:500, max:700, el:350 }
+  ],
+  J44:500, J45:500, J46:500, J47:300, J48:250, J49:250, J50:200, J51:100, J52:100, J53:100, J54:100, J55:5, J56:3, J57:3, J58:3, J59:3,
+  J62:0, J63:0, J64:0, J65:0, J66:0, J67:0, J68:0, J69:0,
+  sub: {
+    atk:[498,996,1494,1992], main:[72,144,216,288], sf:[72,144,216,288], mz:[211,422,633,844],
+    hx:[252,504,756,1008], dx:[560,1120,1680,2240], sk:[368,736,1104,1472], qel:[297,594,891,1188],
+    bel:[350,700,1050,1400], pf:[738,1476,2214,2952], gg:[72,144,216,288], nl:[72,144,216,288]
+  },
+  oldEquip: { weapon:'141百煉', helm:'141百煉', armor:'巫雅·素璃淨蓮袍·一四一·氣海/力量', wrist:'141百煉', glove:'141百煉', belt:'141百煉', boots:'李白·破霧行雲履·英雄', neck:'巫雅·璃海幽珠·一四一·身法', brace1:'朱顏·卻火神翎·一四一·身法', brace2:'流年·碧葉同心玨', ring1:'PVE橙戒·一四一', ring2:'雲皎·蜃影鳴環·一三九' },
+  newEquip: { weapon:'141百煉', helm:'141百煉', armor:'巫雅·素璃淨蓮袍·一四一·氣海/力量', wrist:'141百煉', glove:'141百煉', belt:'141百煉', boots:'李白·破霧行雲履·英雄', neck:'巫雅·璃海幽珠·一四一·身法', brace1:'朱顏·卻火神翎·一四一·身法', brace2:'流年·碧葉同心玨', ring1:'PVE橙戒·一四一', ring2:'雲皎·蜃影鳴環·一三九' },
+  oldLingqi:[2,0,0], newLingqi:[2,0,0], P55:'貓咪', V55:'貓咪', P56:'忽視傾向', V56:'忽視傾向',
+  S55:1200, S56:6.5, S57:8.0, S58:7, O57:'忽視', P57:'破防', O58:'攻擊', P58:'屬攻',
+  oldFStat:{ wMax:650, wMin:450, wEl:320, nMax:480, nMin:320 },
+  newFStat:{ wMax:650, wMin:450, wEl:320, nMax:480, nMin:320 },
+  oldExtra:{ atk:0, kz:0, el:0, pf:0, hs:0, mz:0, hx:0, hsDmg:0, jq:0, kzp:0 },
+  newExtra:{ atk:0, kz:0, el:0, pf:0, hs:0, mz:0, hx:0, hsDmg:0, jq:0, kzp:0 },
+  customNgs: Array.from({length:7}, (_,i)=>({
+    name:`自訂內功 ${i+1}`, trait:'破戟', q:'普通', customTrait:3.5, eq:'未裝配',
+    stats:[['攻擊',498],['首領克制',368],['破防',738],['無',0]]
+  })),
+  oldNgSet: {
+    gold:'三金', fire:'三火', wood:'無',
+    traits:[['破戟','靈韻'],['汲川','靈韻'],['破釜','靈韻'],['昆吾斷玉','普通'],['日月兩儀','靈韻'],['嘯淩雲','普通']],
+    stats:{ gg:0, main:0, sf:0, nl:0, mz:0, pf:0, hx:0, bel:0, qel:0, maxA:0, minA:0, atk:0, sk:0 }
+  },
+  newNgSet: {
+    gold:'三金', fire:'三火', wood:'無',
+    traits:[['破戟','靈韻'],['汲川','靈韻'],['破釜','靈韻'],['昆吾斷玉','靈韻'],['日月兩儀','靈韻'],['嘯淩雲','靈韻']],
+    stats:{ gg:0, main:144, sf:0, nl:0, mz:0, pf:738, hx:0, bel:0, qel:0, maxA:0, minA:0, atk:498, sk:368 }
+  }
+};
+
+function deepMerge(target, src) {
+  for (const k in src) {
+    if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k]) && target[k]) {
+      deepMerge(target[k], src[k]);
+    } else {
+      target[k] = src[k];
+    }
+  }
+  return target;
+}
+
+let S = (() => {
+  try {
+    const raw = localStorage.getItem('nsh_v4104_state');
+    return raw ? deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(raw)) : structuredClone(DEFAULT_STATE);
+  } catch { return structuredClone(DEFAULT_STATE); }
+})();
+
+let miscSortMode = 'default';
+let ngSortMode = 'default';
+const safeNum = (v, fb = 0) => (isFinite(Number(v)) ? Number(v) : fb);
+const fmtPct = (v, d = 2) => ((isFinite(v) ? v : 0) * 100).toFixed(d) + '%';
+const fmtSignedPct = (v, d = 2) => {
+  const n = (isFinite(v) ? v : 0) * 100;
+  return (n >= 0 ? '+' : '') + n.toFixed(d) + '%';
+};
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function saveState() {
+  try { localStorage.setItem('nsh_v4104_state', JSON.stringify(S)); } catch {}
+}
+function saveSlot(id) {
+  localStorage.setItem('nsh_slot_' + id, JSON.stringify(S));
+  showToast(`已儲存至配置槽 ${id}`);
+}
+function loadSlot(id) {
+  const raw = localStorage.getItem('nsh_slot_' + id);
+  if (!raw) return showToast(`配置槽 ${id} 尚無資料`);
+  S = deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(raw));
+  renderAll();
+  showToast(`已讀取配置槽 ${id}`);
+}
+
+function switchTab(idx) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+  document.querySelectorAll('.tab-pane').forEach((p, i) => p.classList.toggle('active', i === idx));
+  if (idx === 1) renderCurveTab();
+}
+
+function filterPane2(mode) {
+  ['btnFilterAll','btnFilterEquip','btnFilterNgSet','btnFilterNgSingle'].forEach(id => {
+    document.getElementById(id).classList.remove('primary');
+  });
+  const mapBtn = { all:'btnFilterAll', equip:'btnFilterEquip', ngset:'btnFilterNgSet', ngsingle:'btnFilterNgSingle' };
+  document.getElementById(mapBtn[mode]).classList.add('primary');
+  document.getElementById('secEquipCompare').style.display = (mode === 'all' || mode === 'equip') ? 'block' : 'none';
+  document.getElementById('secNgSetCompare').style.display = (mode === 'all' || mode === 'ngset') ? 'block' : 'none';
+  document.getElementById('secNgSingle').style.display = (mode === 'all' || mode === 'ngsingle') ? 'block' : 'none';
+}
+
+function calcEngine(st, ov = {}) {
+  const cls = CLASS_INFO[st.B8] || CLASS_INFO['滄瀾'];
+  const preset = BOSS_PRESETS[st.B11];
+  const [AB8, AC8, AD8, AE8, AF8, AG8, AH8, AI8, AJ8, unitType] =
+    (st.B11 !== '自訂boss屬性' && preset)
+      ? preset
+      : [safeNum(st.D4), safeNum(st.E4), safeNum(st.F4), safeNum(st.G4), safeNum(st.H4), safeNum(st.I4, 26000), safeNum(st.J4, 12500), safeNum(st.K4, 6500), safeNum(st.L4, 8800), st.M4 || '首領'];
+
+  const AB23 = unitType === '首領' ? 1 : 0;
+  const AB24 = unitType === '建築' ? 1 : 0;
+  const AD23 = st.E8 === '開' ? 1 : 0;
+  const AD24 = st.G11 === '是' ? 1 : 0;
+  const AD25 = 1;
+
+  const G55 = Math.max(safeNum(st.G55) / 100, 0.01);
+  const G56 = safeNum(st.G56) / 100;
+  const C57 = safeNum(st.C57);
+  const C79 = Math.max(safeNum(st.C79, 180), 1);
+  const C80 = safeNum(st.C80);
+  const C82 = safeNum(st.C82)/100, C83 = safeNum(st.C83)/100, C84 = safeNum(st.C84)/100, C85 = safeNum(st.C85)/100;
+  const C86 = safeNum(st.C86)/100, C87 = safeNum(st.C87)/100, C88 = safeNum(st.C88)/100, C89 = safeNum(st.C89)/100;
+  const C90 = safeNum(st.C90)/100, C91 = safeNum(st.C91)/100;
+
+  const AB27 = {'無':0,'一金':0.5,'二金':0.8,'三金':1}[st.C39] || 0;
+  const AB28 = st.C40 === '三火' ? 1 : 0;
+  const AB29 = {'無':0,'一木':0.02,'二木':0.04,'三木':0.06}[st.C41] || 0;
+
+  const tagNgName = {'爆發':'破釜','持續':'點明爐','群體':'斷金戈','單體':'鳴幹戈'}[st.C30] || '破釜';
+  const activeNgs = [...(st.ng || [])];
+  (st.customNgs || []).forEach((c, idx) => {
+    if (c.eq === '已裝配' && idx < 6) activeNgs.push({ name: c.trait, q: c.q });
+  });
+  const ngTier = name => {
+    let best = 0;
+    for (const item of activeNgs) {
+      if (item.name === name) best = Math.max(best, item.q === '靈韻' ? 2 : 1);
+    }
+    return best;
+  };
+  const pickNg = (name, v1, v2) => { const t = ngTier(name); return t === 2 ? v2 : (t === 1 ? v1 : 0); };
+
+  const AG24 = pickNg(tagNgName, 1, 1.25);
+  const AG25 = pickNg('昆吾斷玉', 0.14, 0.192);
+  const AG26 = pickNg('日月兩儀', 0.05, 0.075);
+  const AG27 = pickNg('灼鋒淨域', 1, 1.5);
+  const AG28 = pickNg('破戟', 0.03, 0.04);
+  const AG29 = pickNg('汲川', 1, 1.25);
+  const AG30 = pickNg('破霄摧星', 1, 1.5);
+  const AG31 = pickNg('掠時紋', 1600 * C89, 2000 * C89);
+  const AG32 = pickNg('盈濟', 1, 1.25);
+  const AG33 = pickNg('嘯淩雲', 0.055 * C90, 0.07 * C90);
+  const AG34 = pickNg('狩穹', 1, 1.25);
+  const AG35 = pickNg('梵鈴訣', 1, 1.25);
+  const AG36 = pickNg('銳鋒', 0.081 * AB23, 0.1035 * AB23);
+  const AG37 = pickNg('熔甲', 0.04, 0.052);
+  const AG38 = pickNg('逢虛', 1, 1.25);
+  const AG39 = pickNg('蕩江鬥·金', 0.12, 0.15);
+  const AG40 = pickNg('蕩江鬥·木', 0.09, 0.11);
+  const AG41 = pickNg('蕩江鬥·火', 0.06, 0.075);
+  const AG49 = pickNg('鈞聲', 0.03, 0.04);
+  const AG50 = pickNg('斬焰訣', 0.05, 0.065);
+  const AG56 = pickNg('攬狂風', 800, 960);
+
+  const bigTraits = [cls.bigTrait, st.C33, st.C34];
+  const hasBig = name => bigTraits.includes(name) ? 1 : 0;
+  const AK24 = hasBig('神相');
+  const AK25 = hasBig('龍吟');
+  const AK26 = hasBig('玄機');
+  const AK27 = hasBig('潮光');
+  const AK28 = hasBig('滄瀾');
+
+  const smallTraits = [st.C35, st.B36, st.C36, st.B37, st.C37, st.B38, st.C38];
+  const hasSmall = name => smallTraits.includes(name) ? 1 : 0;
+  const AK30 = hasSmall('催魂蠱'), AK31 = hasSmall('向天歌'), AK32 = hasSmall('烈焰槍'), AK33 = hasSmall('刀意');
+  const AK35 = hasSmall('烈焰槍'), AK36 = hasSmall('乘風'), AK37 = hasSmall('聚勢'), AK38 = hasSmall('鷹眼');
+  const AK39 = hasSmall('青龍借劍'), AK40 = hasSmall('浩氣'), AK41 = hasSmall('金鼓博徒'), AK42 = hasSmall('鐵臂');
+  const AK43 = 0, AK44 = hasSmall('一線牽'), AK45 = hasSmall('劍心'), AK46 = 0;
+  const AK48 = 1, AK49 = hasSmall('雪魄'), AK52 = hasSmall('黃鐘六律'), AK53 = hasSmall('孤身破陣');
+  const AK55 = hasSmall('凱歌'), AK56 = hasSmall('躍龍門');
+
+  const AB51 = st.C56 === '宅宅門' ? 1 : 0;
+  const AB53 = st.C50 === '有' ? 1 : 0;
+  const AB54 = st.C51 === '有' ? 0.03 : 0;
+  const AB55 = st.B8 === '滄瀾' ? 1 : 0;
+  const AB56 = st.B8 === '碎夢' ? 1 : 0;
+
+  const AD28 = st.G18 === '靈韻' ? 0.04 : (st.G18 === '普通' ? 0.03 : 0);
+  const AD29 = st.G19 === '靈韻' ? 0.04 : (st.G19 === '普通' ? 0.03 : 0);
+  const AD30 = st.G20 === '攜' ? 650 : (st.G20 === '悟' ? 450 : 0);
+  const AD31 = st.G21 === '攜' ? 650 : (st.G21 === '悟' ? 450 : 0);
+  const AD32 = st.G23 === '靈韻' ? 1400 : (st.G23 === '普通' ? 1050 : 0);
+  const AD33 = st.G24 === '攜' ? (10 + C57 * 5) : (st.G24 === '悟' ? (10 + C57 * 3.5) : 0);
+  const AD34 = st.G25 === '攜' ? 1 : (st.G25 === '悟' ? 0.7 : 0);
+  const AD35 = st.G26 === '攜' ? 1 : (st.G26 === '悟' ? 0.7 : 0);
+  const AD36 = st.G27 === '碧海靈佑' ? 520 : (st.G27 === '靈佑' ? 420 : (st.G27 === '攜' ? 320 : (st.G27 === '悟' ? 220 : 0)));
+  const AD37 = st.G28 === '攜' ? 1 : (st.G28 === '悟' ? 0.7 : 0);
+  const AD38 = st.G30 === '有' ? 1 : 0;
+  const AD39 = st.G31 === '芳心妙愈' ? 1200 : (st.G31 === '鳳成天錦' ? 900 : (st.G31 === '逐律流華' ? 1000 : 0));
+  const AD40 = st.G32 === '有' ? 1 : 0;
+  const AD41 = st.G34 === '橙' ? 0.05 : (st.G34 === '紫' ? 0.04 : (st.G34 === '紅' ? 0.03 : 0));
+  const AD42 = st.G36 === '長歌獻君' ? 0.04 : (st.G36 === '星火滿天' ? 0.03 : (st.G36 === '花縈淩波' ? 0.03 : 0));
+  const AD43 = st.G37 === '英雄' ? 0.05 : (st.G37 === '普通' ? 0.035 : 0);
+  const AD44 = st.G38 === '有' ? 450 : 0;
+  const AD45 = st.G39 === '化境及以上' ? 350 * safeNum(st.G40) : 0;
+  const AD46 = st.G41 === '有' ? 1 : 0;
+  const AD47 = st.G42 === '有' ? 1 : 0;
+  const AD48 = st.G44 === '橙' ? 1 : (st.G44 === '紫' ? 0.8 : (st.G44 === '紅' ? 0.6 : 0));
+  const AD49 = st.G46 === '有' ? 0.06 * safeNum(st.G47) : 0;
+  const AD51 = (parseInt(st.G48) || 0) * 45;
+  const AD52 = st.G42 === '有' ? 1 : 0;
+  const AD53 = st.G34 !== '無' ? 1200 : 0;
+  const AD54 = st.G20 === '攜' ? 0.025 : 0;
+  const AD55 = st.G21 === '攜' ? 600 : 0;
+  const AD56 = (parseInt(st.G48) || 0) * 55;
+
+  const AI34 = safeNum(st.AI61) / 100;
+  const AI61 = st.AI62 === '善惡斷·伶音' ? 0.5 : (st.AI62 === '打虎一式' ? 0.3 : 0);
+  const wFq = st.C31 === '橙' ? 1 : (st.C31 === '紫' ? 0.8 : 0.65);
+  const sFq = st.C32 === '橙' ? 1 : (st.C32 === '紫' ? 0.8 : 0.65);
+  const AI39 = (st.B31 === '嘯鯨掀濤' || st.B31 === '照罪赦淵') ? 0.02 * wFq : 0;
+  const AI42 = st.B32 === '狩魁蕩蒼' ? 1800 * sFq : (st.B32 === '汲厄頌殤' ? 1200 * sFq : 0);
+  const AI44 = st.B32 === '傾淚絳華' ? 0.025 * sFq : 0;
+  const AI45 = st.B32 === '凜脈催元' ? sFq : 0;
+  const AI48 = st.B31 === '嘯鯨掀濤' ? wFq : 0;
+  const AI50 = st.B31 === '裁諭破願' ? wFq : 0;
+  const AI51 = st.B31 === '青刃掠森' ? 750 * wFq : 0;
+
+  const qxLvl = {'初傳':0,'進階':0,'化境':1,'登峰':1,'絕塵':2,'淩雲':2}[st.C48] || 0;
+  const AM24 = 0, AM25 = 0, AM30 = 0, AM31 = 0, AM33 = 0, AM34 = 0, AM35 = 0, AM36 = 0, AM37 = 0, AM38 = 0, AM39 = 0, AM40 = 0, AM41 = 0, AM42 = 0;
+  const AM47 = st.B48 === '潮傾浪野' ? ({'登峰':400,'絕塵':600,'淩雲':800}[st.C48]||0) : 0;
+  const AM48 = st.B48 === '雲影濯香' ? (st.C48==='淩雲'?1:30/33) : 0;
+  const AM49 = st.B48 === '濯塵斬浪' ? qxLvl : 0;
+  const AM50 = st.B48 === '尺斷驚濤' ? qxLvl : 0;
+  const AM51 = st.B49 === '鋒徹寒淵' ? ({'絕塵':1,'淩雲':2}[st.C49]||0) : 0;
+  const AM52 = st.B49 === '百步飛劍' ? ({'登峰':800,'絕塵':800,'淩雲':800}[st.C49]||0) : 0;
+  const AM53 = st.B49 === '流風千刃' ? ({'絕塵':600,'淩雲':600}[st.C49]||0) : 0;
+  const AM54 = st.B49 === '燼海焚蓮' ? ({'登峰':800,'絕塵':800,'淩雲':800}[st.C49]||0) : 0;
+
+  const AL2 = (parseInt(st.G49) || 0) * 759;
+  const AL3 = (parseInt(st.G50) || 0) * 252;
+  const AL4 = (parseInt(st.G51) || 0) * 303;
+  const AL5 = (parseInt(st.G52) || 0) * 324;
+
+  const AB39 = st.C58 !== '無' ? (parseInt(st.C58) || 0)*25 - 2375 : 0;
+  const AB40 = (st.C75 === '是' ? 1 : 0) * (safeNum(st.C76)/100) * safeNum(st.C77) / G55;
+
+  const C93 = safeNum(st.C93)/100, C94 = safeNum(st.C94)/100, C95 = safeNum(st.C95)/100;
+  const C96 = safeNum(st.C96)/100, C97 = safeNum(st.C97)/100, C98 = safeNum(st.C98)/100;
+  const AG51 = 1 - C95 - C98;
+
+  const C14 = safeNum(st.C14), C15 = safeNum(st.C15), C16 = safeNum(st.C16), C17 = safeNum(st.C17);
+  const C18 = safeNum(st.C18), C19 = safeNum(st.C19), C20 = safeNum(st.C20), C21 = safeNum(st.C21), C22 = safeNum(st.C22);
+  const C23 = safeNum(st.C23), C24 = safeNum(st.C24), C25 = safeNum(st.C25), C26 = safeNum(st.C26), C27 = safeNum(st.C27), C28 = safeNum(st.C28);
+  const C52 = safeNum(st.C52), C53 = safeNum(st.C53), C54 = safeNum(st.C54), C55 = safeNum(st.C55), C60 = safeNum(st.C60, 1);
+
+  const Y23 = AD23 * (st.G29 === '攜' ? (46 + C57)/3 : 0) + AM37*(26 + 1.5*C57) + AK27*0.08*AD8;
+  const Y25 = AD23*(AD34*500 + AD32 + 2*AD40*safeNum(st.G33)*((C25*0.1+20) + AK40*(C27*0.1+20)) + AD53*safeNum(st.G35) + AD48*(32*C57-454)*2/5*1.1 + (st.G43==='有'?1000:0))
+            + AK27*0.08*AB8 + AB24*AL2*AD25 + (AI48 ? (600+200*AI48)*2/3 : 0) + AD39 + C54*2;
+
+  const K8 = AG8 / Math.max(AG8 + Math.max(AB8 - C18 - Y25, 0), 1) - 0.1;
+  const K9 = AH8 / Math.max(AH8 + Math.max(AD8 - C20 - Y23, 0), 1);
+  const standElemPen = (AH8 / Math.max(AH8 + Math.max(AD8 - C20, 0), 1)) * 100;
+
+  const AB25 = 1200 * K8 > 750 * K9 ? 0 : 1;
+  const AB26 = 1200 * K8 > 750 * K9 ? 1 : 0;
+
+  const Y6  = AK31*0.03 + 1 + (AG28===0?0:1)*(AG28 + AB26*(AG28+0.005)) + AG41;
+  const Y16 = 1 + 0.04*AK32 + (AG28===0?0:1)*(AG28 + AB25*(AG28+0.005)) + AG41;
+  const Y14 = 1 + 0.06*AK30 + AK24*0.06;
+  const Y17 = 1 + C24/100 + AD23*(safeNum(st.G13) + safeNum(st.G14) + AD48*0.07*2/5) + AM30 + AM31 + AM39*0.036 + AI44 + 0.05*AM48 + AG33 + AG36 + AD23*AD29 + 0.03*AM41 + 0.08*AM42;
+  const Y18 = 1 + AD49*AD23 + AM30 + AM31 + AK45*0.08 + AI44 + AG33;
+  const Y19 = AG24*0.12 + AM40*C84*G55*AK48*0.12;
+  const Y20 = AI39 + 0.04*AK24 + AG35*0.04 + 0.03*AM33 + 0.03*AK55 + AK49*0.04;
+  const Y21 = AK28*0.08 + AB40 + AG40 + AB29 + 0.04*AK56 + 0.08*AM42;
+  const Y22 = AD23*(AD33 + AD40*safeNum(st.G33)*0.83*(AK37+1)*(C26*0.1+20)) + 120*((AI45===0?1:0)-1) + (AM49===2?200:0) + AM39*120 + AB24*AL3*AD25 + C55;
+  const Y24 = AD23*(137*AD52 + 800*AD47*12/60 + AD44 + AD40*safeNum(st.G33)*((1.6+AK38*0.6)*(C26*0.1+20) + AK42*(0.1*C28+20)) + AD51 + AD35*(160+C57))
+            + 160*((AI45===0?1:0)-1) + AM53 + AM47*(st.C48==='淩雲'?1:0) + AB24*AL4*AD25 + AG30*1800*C86 + (AM50>0?350:0) + AM54 + C53 + C54*AK42;
+
+  const Y5  = Y6 + AD23*(safeNum(st.G15) + AK44*(0.05 + 0.01*(st.C56==='相思門'?1:0)) + 0.02*AD48*2/5 + AD54) + 0.02*AB56 + 0.06*AK26 + AB51*0.02 + 0.03*AB55 + 0.01*AM41;
+  const Y15 = 1 + 0.02*AB56 + 0.06*AK26 + AD23*AD46*0.28*13/50 + AD23*AD48*0.02*2/5 + 0.03*AB55 + 0.02*AB51 + 0.01*AM41;
+  const Y7  = AG25 + (AB27===0.8 ? 0.2*C88 : (AB27===1 ? 0.27*C88 : 0)) + AD23*(AD28 + AD41 + AD47*12/60*0.017 + AD52*0.069 + AD43) + 0.074*AM38 + 0.03*AK53*AB23 + AG29*0.12*C87 + 0.06*AI50 + 0.1*AM25;
+  const Y9  = C16 + AG51*(C17 + AI42 + (AM51===0?0:750) + (AM49>0?500:0) + AM30/0.032*(15.5*C57+256)*24/30 + AM36*C84*1000 + AM52) + AG31 + AG35*400*C60;
+  const Y10 = C15 < 10000 ? C15 : 0;
+  const Y11 = C15 + AD23*(safeNum(st.G16) + AD31 + AD36*2 + (300+3*C57)*1.1*AD35 + AD38*880 + (345+C57*4)*AD37*1.1 + 1500*AD34 + AD30) + AB53*900*15/18 + AM48*(90+7*C57) + 800*AI50;
+  const Y8  = Y9 + Y10*AB24 + Y11*AB23;
+
+  const Y12 = 1 + AG26 + AB54 + AD23*(AD54*AB23 + AD42 + 0.5*AB23*(st.G12==='是'?1:0)) + 0.05*AK25*C83 + 0.06*AK52 + AB28*(0.08 - 0.5/C79) + AG32*(0.011 + 0.014*C80) + AG34*0.03*C91 + AG37*AB25 + AG38*0.02 + (AI48?(0.02+0.01*AI48)*2/3:0) + AM24;
+  const Y13 = 1 + AG26 + AB54 + AD23*(AD54*AB23 + AD42) + 0.05*AK25*C83 + AB28*(0.08 - 0.5/C79) + AG32*(0.011 + 0.014*C80) + AG34*0.03*C91 + AG37*AB26 + AG38*0.02 + (AI48?(0.02+0.01*AI48)*2/3:0) + AM24;
+
+  const Y26 = AD23*(AD55 + AD56*1.6) + C82*(23*C57-79)*AK35
+            + AD23*AD40*safeNum(st.G33)*((C25*0.1+20)*4.6 + AB55*1.65*(C27*0.1+20) + AK41*1.65*(C28*0.1+20))
+            + AD23*(AD33 === 10+C57*5 ? (20+C57)*18/24 : 0)
+            + AM34*(15+5*C57)*18/24 + AM35 + AB39 + AB26*1200*AG27 + AM38*(C57*5+80) + 1000*AG38 + (AI48?(600+200*AI48)*2/3:0) + C52 + C54*14/3 + AK41*1.65*C54;
+  const Y27 = AD23*(AD46*87*13/50 + AD45 + AD36 + AD34*250 + safeNum(st.G17)*AB23 + AD48*(13*C57-190)*2/5*1.1 + AD37*(200+C57) + AD38*360 + AD56)
+            + AD23*AD40*safeNum(st.G33)*1.07*(C26*0.1+20)*AK36 + AM37*(176+8*C57) + AB25*750*AG27 + AI45*480 + AM47 + AB24*AL5*AD25 + 640*AG38 + 500*AI50 + AI51;
+
+  const dAtk = safeNum(ov.dAtk), dKz = safeNum(ov.dKz), dPf = safeNum(ov.dPf), dEl = safeNum(ov.dEl), dHs = safeNum(ov.dHs);
+  const dCrit = safeNum(ov.dCrit), dHit = safeNum(ov.dHit), dKzp = safeNum(ov.dKzp), dHsDmg = safeNum(ov.dHsDmg);
+
+  const effK8  = AG8 / Math.max(AG8 + Math.max(AB8 - (C18 + dPf) - Y25, 0), 1) - 0.1;
+  const effK9  = AH8 / Math.max(AH8 + Math.max(AD8 - (C20 + dHs) - Y23, 0), 1);
+  const effY7  = Y7 + dHsDmg;
+  const effY8  = Y8 + dKz;
+  const effY24 = Y24 + dCrit;
+  const effY26 = Y26 + dAtk;
+  const effY27 = Y27 + dEl;
+
+  const AB35 = (st.C59 === '開' ? 1 : 0) * AB23;
+  const totalHit = (C21 + dHit) + Y22 * (1 + 0.04 * AK33);
+  const hitDiff = totalHit - AF8;
+  const K11 = Math.min(Math.max(0.95 + 1.43 * hitDiff / Math.max(hitDiff + AI8, 1), 0), 1);
+  const reqHit = AF8 + (0.05 / 1.38) * AI8;
+  const overflowHit = Math.max(totalHit - reqHit, 0);
+
+  const haiyanCnt = ov.haiyanCnt !== undefined ? ov.haiyanCnt : (st.C61 === '有' ? 1 : 0);
+  const haiyanConv = haiyanCnt > 0 ? Math.min(overflowHit, 666 * haiyanCnt) * 1.2 : 0;
+
+  const totalCrit = (C22 / (1 + 0.06 * AK30) + effY24) * Y14 + haiyanConv;
+  const critDiff = totalCrit - AE8;
+  const rawK10 = critDiff <= 0 ? 0 : 115 * critDiff / Math.max(critDiff + AJ8, 1) / 100;
+  const K10 = Math.min(Math.max(rawK10 + 0.05 * AB27, 0), 1);
+  const yiceCritStart = AB35 === 1 ? 0.53 : 1;
+  const targetFormulaCrit = Math.max(yiceCritStart - 0.05 * AB27, 0);
+  const reqCritDiff = targetFormulaCrit >= 1.15 ? Infinity : (AJ8 * targetFormulaCrit) / (1.15 - targetFormulaCrit);
+  const overflowCrit = AB35 === 1 ? Math.max(critDiff - reqCritDiff, 0) : 0;
+
+  const Y28 = (81.5 - 4 * AB55) * C57 - 298 - 9.5 * AB55;
+  const rawConvAtk  = overflowHit * 2 + overflowCrit * 1.667;
+  const rawConvElem = overflowHit * 1.28 + overflowCrit * 1.07;
+  const chooseAtk = (rawConvAtk * Y5 * effK8 * Y13) >= (rawConvElem * Y15 * effK9 * Y12);
+  const yiceAtk  = (AB35 === 1 && chooseAtk)  ? rawConvAtk  : 0;
+  const yiceElem = (AB35 === 1 && !chooseAtk) ? rawConvElem : 0;
+
+  const Y30 = Math.max((effY8 + (C14 / Y6 + effY26 + yiceAtk) * Y5 - AC8 + Y28) * effK8 * Y13, 0);
+  const Y31 = Math.max((C19 / Y16 + effY27 + yiceElem) * Y15 * effK9 * Y12, 0);
+  const Y32 = Math.max(Y30 + Y31, 1);
+  const K12 = Y31 / Y32;
+
+  const C23_val = C23 / 100;
+  const Y33 = (1 - K11) * 0.5 + K11 * (1 + (K10 + Math.min(1 - K10, AI34) * AI61) * (C23_val + effY7 - 1));
+  const AG53 = (st.C92 === '開啟' ? C93 : G55 * G56) / (1 + Y19 + Y20 + Y21);
+  const AG54 = (st.C92 === '開啟' ? C94 : G55 * (1 - C98 - C95 - G56)) / (1 + Y20 + Y21);
+  const AG55 = C95 / (1 + Y21);
+  const AG56 = (st.C92 === '開啟' ? C96 : (1 - G55) * G56) / (1 + Y19 + Y20);
+  const AG57 = (st.C92 === '開啟' ? C97 : (1 - G55) * (1 - C98 - C95 - G56)) / (1 + Y20);
+  const AG58 = C98;
+  const agSum = AG53 + AG54 + AG55 + AG56 + AG57 + AG58;
+  const Y34 = agSum > 0.0001 ? 1 / agSum : 1;
+  const Y35 = Math.max((Y17 + dKzp) * AB23 + Y18 * AB24, 0.01);
+  const Y36 = Y33 * Y35 * Y34;
+  const K13 = Y36 * Y32;
+  const K14 = Math.max(AF8 + 0.05 / 1.38 * AI8 - Y22 * (1 + 0.04 * AK33), 0);
+  const K15 = Math.max(AD8 - Y23, 0);
+
+  const calcBasePool = (dH, dC, dHs) => {
+    const tHit = (C21 + dH) + Y22 * (1 + 0.04 * AK33);
+    const hDiff = tHit - AF8;
+    const hr = Math.min(Math.max(0.95 + 1.43 * hDiff / Math.max(hDiff + AI8, 1), 0), 1);
+    const ovHit = Math.max(tHit - reqHit, 0);
+    const hConv = haiyanCnt > 0 ? Math.min(ovHit, 666 * haiyanCnt) * 1.2 : 0;
+
+    const tCrit = ((C22 + dC) / (1 + 0.06 * AK30) + Y24) * Y14 + hConv;
+    const cDiff = tCrit - AE8;
+    const rCrit = cDiff <= 0 ? 0 : 115 * cDiff / Math.max(cDiff + AJ8, 1) / 100;
+    const cr = Math.min(Math.max(rCrit + 0.05 * AB27, 0), 1);
+    const ovCrit = AB35 === 1 ? Math.max(cDiff - reqCritDiff, 0) : 0;
+
+    const cAtk = ovHit * 2 + ovCrit * 1.667;
+    const cEl  = ovHit * 1.28 + ovCrit * 1.07;
+    const useA = cAtk * Y5 * K8 * Y13 >= cEl * Y15 * K9 * Y12;
+    const yAtk = (AB35 === 1 && useA)  ? cAtk : 0;
+    const yEl  = (AB35 === 1 && !useA) ? cEl  : 0;
+
+    const y30 = Math.max((Y8 + (C14 / Y6 + Y26 + yAtk) * Y5 - AC8 + Y28) * K8 * Y13, 0);
+    const y31 = Math.max((C19 / Y16 + Y27 + yEl) * Y15 * K9 * Y12, 0);
+    const y32 = Math.max(y30 + y31, 1);
+    const y33 = (1 - hr) * 0.5 + hr * (1 + (cr + Math.min(1 - cr, AI34) * AI61) * (C23_val + Y7 + dHs - 1));
+    return y32 * y33;
 8]||0) : 0;const AM48 = st.B48 === '雲影濯香' ? (st.C48==='淩雲'?1:30/33) : 0;const AM49 = st.B48 === '濯塵斬浪' ? qxLvl : 0;const AM50 = st.B48 === '尺斷驚濤' ? qxLvl : 0;const AM51 = st.B49 === '鋒徹寒淵' ? ({'絕塵':1,'淩雲':2}[st.C49]||0) : 0;const AM52 = st.B49 === '百步飛劍' ? ({'登峰':800,'絕塵':800,'淩雲':800}[st.C49]||0) : 0;const AM53 = st.B49 === '流風千刃' ? ({'絕塵':600,'淩雲':600}[st.C49]||0) : 0;const AM54 = st.B49 === '燼海焚蓮' ? ({'登峰':800,'絕塵':800,'淩雲':800}[st.C49]||0) : 0;const AL2 = (parseInt(st.G49) || 0) * 759;const AL3 = (parseInt(st.G50) || 0) * 252;const AL4 = (parseInt(st.G51) || 0) * 303;const AL5 = (parseInt(st.G52) || 0) * 324;const AB39 = st.C58 !== '無' ? (parseInt(st.C58) || 0)*25 - 2375 : 0;const AB40 = (st.C75 === '是' ? 1 : 0) * (safeNum(st.C76)/100) * safeNum(st.C77) / G55;const C93 = safeNum(st.C93)/100, C94 = safeNum(st.C94)/100, C95 = safeNum(st.C95)/100;const C96 = safeNum(st.C96)/100, C97 = safeNum(st.C97)/100, C98 = safeNum(st.C98)/100;const AG51 = 1 - C95 - C98;const C14 = safeNum(st.C14), C15 = safeNum(st.C15), C16 = safeNum(st.C16), C17 = safeNum(st.C17);const C18 = safeNum(st.C18), C19 = safeNum(st.C19), C20 = safeNum(st.C20), C21 = safeNum(st.C21), C22 = safeNum(st.C22);const C23 = safeNum(st.C23), C24 = safeNum(st.C24), C25 = safeNum(st.C25), C26 = safeNum(st.C26), C27 = safeNum(st.C27), C28 = safeNum(st.C28);const C52 = safeNum(st.C52), C53 = safeNum(st.C53), C54 = safeNum(st.C54), C55 = safeNum(st.C55), C60 = safeNum(st.C60, 1);const Y23 = AD23 * (st.G29 === '攜' ? (46 + C57)/3 : 0) + AM37*(26 + 1.5C57) + AK270.08AD8;
 const Y25 = AD23(AD34500 + AD32 + 2AD40safeNum(st.G33)((C250.1+20) + AK40(C270.1+20)) + AD53safeNum(st.G35) + AD48*(32C57-454)2/51.1 + (st.G43==='有'?1000:0))
 + AK270.08AB8 + AB24AL2AD25 + (AI48 ? (600+200AI48)2/3 : 0) + AD39 + C542;const K8 = AG8 / Math.max(AG8 + Math.max(AB8 - C18 - Y25, 0), 1) - 0.1;const K9 = AH8 / Math.max(AH8 + Math.max(AD8 - C20 - Y23, 0), 1);const standElemPen = (AH8 / Math.max(AH8 + Math.max(AD8 - C20, 0), 1)) * 100;const AB25 = 1200 * K8 > 750 * K9 ? 0 : 1;const AB26 = 1200 * K8 > 750 * K9 ? 1 : 0;const Y6  = AK310.03 + 1 + (AG28===0?0:1)(AG28 + AB26*(AG28+0.005)) + AG41;const Y16 = 1 + 0.04AK32 + (AG28===0?0:1)(AG28 + AB25*(AG28+0.005)) + AG41;const Y14 = 1 + 0.06AK30 + AK240.06;const Y17 = 1 + C24/100 + AD23*(safeNum(st.G13) + safeNum(st.G14) + AD480.072/5) + AM30 + AM31 + AM390.036 + AI44 + 0.05AM48 + AG33 + AG36 + AD23AD29 + 0.03AM41 + 0.08AM42;
