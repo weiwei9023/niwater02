@@ -465,11 +465,14 @@
   .bar-wrap {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
   }
+  .bar-wrap > span { width: 62px; text-align: right; font-variant-numeric: tabular-nums; flex: none; }
   .bar-bg {
-    width: 64px;
+    flex: 1;
+    min-width: 36px;
     height: 6px;
     background: #1e293b;
     border-radius: 99px;
@@ -479,26 +482,37 @@
   .bar-fill.gold-fill { background: var(--gold); }
   /* 特質等效收益排行（第三頁） */
   .trait-rank-grid { display:grid; grid-template-columns:minmax(320px,5fr) minmax(360px,7fr); gap:12px; align-items:start; }
+  .tab3-cols { align-items:start; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  @media (max-width:1400px){ .tab3-cols{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @media (max-width:1024px){ .tab3-cols{grid-template-columns:1fr;} }
+  .tab3-col { display:flex; flex-direction:column; min-width:0; }
+  .tab3-col > .card, .tab3-col > .trait-card { margin-bottom:12px; }
+  #ngYieldTable, #miscYieldTable, #singleStatTable { table-layout:fixed; }
+  #ngYieldTable th:first-child { width:96px; }
+  #miscYieldTable th:first-child { width:252px; }
+  #singleStatTable th:first-child { width:132px; }
+  #singleStatTable th:nth-child(2) { width:98px; }
+  #singleStatTable th:nth-child(3) { width:78px; }
   .trait-card { background:linear-gradient(160deg,#141f38,#10182b); border:1px solid var(--border); border-radius:10px; padding:10px 12px 6px; }
   .trait-card-head { display:flex; justify-content:space-between; align-items:baseline; padding-bottom:7px; border-bottom:1px solid rgba(56,189,248,.25); margin-bottom:4px; }
   .trait-card-head .t { font-size:16px; font-weight:700; color:#f8fafc; }
   .trait-card-head .h { font-size:14px; color:var(--muted); }
-  .trait-row { display:grid; grid-template-columns:26px 1fr 76px 110px; align-items:center; gap:8px; padding:5px 6px; border-radius:6px; }
+  .trait-row { display:grid; grid-template-columns:26px minmax(148px,208px) 1fr 68px; align-items:center; gap:8px; padding:5px 6px; border-radius:6px; }
   .trait-row + .trait-row { border-top:1px solid rgba(38,52,80,.55); }
   .trait-row.cur { background:rgba(56,189,248,.10); box-shadow:inset 2px 0 0 var(--accent); }
   .trait-row.zero { opacity:.45; }
   .trait-rank-no { text-align:center; font-size:14px; font-weight:700; color:var(--muted); background:#1e293b; border-radius:6px; padding:1px 0; }
   .trait-row.top1 .trait-rank-no { color:#0b1120; background:linear-gradient(135deg,#fde68a,var(--gold)); }
-  .trait-name { font-size:16px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .trait-name { font-size:16px; color:var(--text); white-space:normal; overflow:visible; }
   .trait-note { font-size:14px; color:var(--muted); white-space:normal; }
   .trait-badge { display:inline-block; font-size:13px; line-height:1.5; padding:0 6px; border-radius:999px; vertical-align:1px; margin-left:5px; }
   .trait-badge.season { color:var(--gold); border:1px solid rgba(251,191,36,.5); background:rgba(251,191,36,.10); }
   .trait-badge.cur { color:var(--accent); border:1px solid rgba(56,189,248,.5); background:rgba(56,189,248,.10); }
-  .trait-val { text-align:right; font-variant-numeric:tabular-nums; font-weight:700; font-size:16px; }
-  .trait-bar { height:7px; background:#1e293b; border-radius:99px; overflow:hidden; }
+  .trait-val { grid-column:4; grid-row:1; text-align:right; font-variant-numeric:tabular-nums; font-weight:700; font-size:16px; }
+  .trait-bar { grid-column:3; grid-row:1; height:7px; background:#1e293b; border-radius:99px; overflow:hidden; }
   .trait-bar > div { height:100%; border-radius:99px; background:linear-gradient(90deg,#0ea5e9,var(--green)); }
   .trait-bar.neg > div { background:linear-gradient(90deg,#f87171,#dc2626); }
-  @media (max-width:900px){ .trait-rank-grid{grid-template-columns:1fr;} .trait-row{grid-template-columns:24px 1fr 70px 70px;} }
+  @media (max-width:900px){ .trait-rank-grid{grid-template-columns:1fr;} .trait-row{grid-template-columns:24px minmax(130px,180px) 1fr 64px;} }
 
 
   details.collapsible {
@@ -613,6 +627,7 @@
       </div>
 
     </div>
+
   </div>
 
   <details class="collapsible">
@@ -717,32 +732,35 @@
 
 <!-- 分頁 3：收益分析一覽 -->
 <div id="tab3" class="tab-pane">
-  <div class="card">
-    <div class="card-head"><h2>特質等效收益排行（目前職業可選）</h2></div>
-    <div style="font-size:15px;color:var(--muted);margin-bottom:8px">以目前面板試算：其他特質清空為基準，逐一放入該特質的等效收益，依收益高到低排列。槽位限制：大特質格只能帶大特質；彈性格帶 1 大特質或改帶 2 小特質；防禦格強制帶防禦特質；賽季特質最多選 1 個；小特質不可重複。尋優不選特質，請依此排行自行搭配。</div>
-    <div class="trait-rank-grid">
-      <div class="trait-card" id="bigTraitYieldTable"></div>
-      <div class="trait-card" id="smallTraitYieldTable"></div>
-    </div>
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-head"><h2>特質邊際收益排行（目前職業可選）</h2></div>
+    <div style="font-size:15px;color:var(--muted)">以目前完整狀態（含已選特質與面板）為基準：已選特質顯示「持有收益（移除即損失）」，照 Excel 迴圈以拿掉後為基準、面板百分比與固定值同步還原（如握樞命中、劍心攻擊，靠它才滿命中就看得出不能換），未選特質顯示「加入增益」並附最佳換入淨值（槽位已滿需替換現有特質）。槽位限制：大特質格只能帶大特質；彈性格帶 1 大特質或改帶 2 小特質；防禦格強制帶防禦特質；賽季特質最多選 1 個；小特質不可重複。尋優不選特質，請依此排行自行搭配。</div>
   </div>
 
-  <div class="grid-equal">
-    <div class="card">
-      <div class="card-head">
-        <h2>常用內功特性收益一覽</h2>
-        <div>
-          <button class="sm" onclick="setNgSort('default')">預設</button>
-          <button class="sm" onclick="setNgSort('p')">按普通排序</button>
-          <button class="sm" onclick="setNgSort('l')">按靈韻排序</button>
-        </div>
-      </div>
-      <table id="ngYieldTable"></table>
-    </div>
+  <div class="grid-equal tab3-cols">
+    <div class="tab3-col">
+      <div class="trait-card" id="bigTraitYieldTable"></div>
 
-    <div>
       <div class="card">
         <div class="card-head">
-          <h2>武蘊節點與雜項 / 丹藥等效收益</h2>
+          <h2>常用內功特性收益一覽</h2>
+          <div>
+            <button class="sm" onclick="setNgSort('default')">預設</button>
+            <button class="sm" onclick="setNgSort('p')">按普通排序</button>
+            <button class="sm" onclick="setNgSort('l')">按靈韻排序</button>
+          </div>
+        </div>
+        <table id="ngYieldTable"></table>
+      </div>
+
+    </div>
+
+    <div class="tab3-col">
+      <div class="trait-card" id="smallTraitYieldTable"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>武蘊節點 / 丹藥等效收益</h2>
           <div>
             <button class="sm" onclick="setMiscSort('default')">預設</button>
             <button class="sm" onclick="setMiscSort('yield')">按收益排序</button>
@@ -751,27 +769,28 @@
         <table id="miscYieldTable"></table>
       </div>
 
+    </div>
+    <div class="tab3-col">
+      <div class="card">
+        <div class="card-head"><h2>單屬性增益試算</h2></div>
+        <table id="singleStatTable"></table>
+      </div>
+
       <div class="card">
         <div class="card-head"><h2>武器與鞋子特技打造收益</h2></div>
         <table id="forgingTable"></table>
       </div>
-    </div>
-  </div>
 
-  <div class="grid-equal">
-    <div class="card">
-      <div class="card-head"><h2>單屬性增益試算</h2></div>
-      <table id="singleStatTable"></table>
-    </div>
-    <div class="card">
-      <div class="card-head">
-        <h2>多屬性混合變化試算</h2>
-        <button class="sm" onclick="clearMultiStats()">清空數值</button>
-      </div>
-      <div class="form-grid" id="multiStatInputs"></div>
-      <div class="form-row" style="margin-top:10px;border:1px solid var(--gold)">
-        <label style="color:#f8fafc;font-weight:700">混合變化總收益提升</label>
-        <span id="j70Result" class="gold" style="font-size:18px">+0.00%</span>
+      <div class="card">
+        <div class="card-head">
+          <h2>多屬性混合變化試算</h2>
+          <button class="sm" onclick="clearMultiStats()">清空數值</button>
+        </div>
+        <div class="form-grid" id="multiStatInputs"></div>
+        <div class="form-row" style="margin-top:10px;border:1px solid var(--gold)">
+          <label style="color:#f8fafc;font-weight:700">混合變化總收益提升</label>
+          <span id="j70Result" class="gold" style="font-size:18px">+0.00%</span>
+        </div>
       </div>
     </div>
   </div>
@@ -1369,18 +1388,20 @@ function calcEngine(st, ov = {}) {
 
   const smallList = [st.C35, st.B36, st.C36, st.B37, st.C37, st.B38, ...(st.C34 === '無' ? [st.FLEX1, st.FLEX2] : [])].filter(n => isSmallTraitAllowed(n, st.B8)); // 彈性格選無(改帶2小)時FLEX1/2才計入;不合職業專屬不計
   const hasSmall = name => smallList.includes(name) ? 1 : 0;
-  const AK30 = (hasSmall('催魂蠱') || hasSmall('堅骨靈根') || hasSmall('弦音攝魄')) ? 1 : 0;
-  const AK31 = (hasSmall('刀意') || hasSmall('劍骨凌') || hasSmall('裂星') || hasSmall('劍心/孤鴻')) ? 1 : 0;
-  const AK32 = (hasSmall('役傀術') || hasSmall('靜水') || hasSmall('向天歌')) ? 1 : 0;
-  const AK33 = (hasSmall('鷹隼/潛刃') || hasSmall('鋒鏑奪魄') || hasSmall('握樞')) ? 1 : 0;
+  // Excel旗標對照:AK30=刀意會心+6%(Y14/C22分母),AK31=劍心攻擊+3%(Y6),AK32=向天歌元素+4%(Y16);
+  // 堅骨/劍骨/裂星/靜水/催魂等職業特質轉化已含面板,主計算不另加(第三頁排行以Excel金額試算增減)。
+  const AK30 = hasSmall('刀意') ? 1 : 0;
+  const AK31 = hasSmall('劍心/孤鴻') ? 1 : 0;
+  const AK32 = hasSmall('向天歌') ? 1 : 0; // 役傀術為AK45(建築+8%),勿混入元素%分母造成負收益
+  const AK33 = (hasSmall('鷹隼/潛刃') || hasSmall('握樞')) ? 1 : 0; // Excel AK33=握樞命中+4%;鋒鏑奪魄為AK53會傷,勿重複
   const AK35 = (hasSmall('烈焰槍') || st.B8 === '血河') ? 1 : 0; // 寒光凌刃屬元素增傷(AK52),非烈焰槍
-  const AK36 = (hasSmall('雲中夢隱') || hasSmall('蕩群魔')) ? 1 : 0;
-  const AK37 = hasSmall('黃鐘六律/破雲');
-  const AK38 = (hasSmall('劍心/孤鴻') || hasSmall('向天歌')) ? 1 : 0;
+  const AK36 = hasSmall('藏巧') ? 1 : 0; // Excel AK36=藏巧;雲中夢隱為防禦特質(效果未計),蕩群魔為AK48
+  const AK37 = hasSmall('妙音入神') ? 1 : 0; // Excel AK37=妙音入神;黃鐘六律為群攻目標數,單體首領無收益
+  const AK38 = hasSmall('劍心/孤鴻') ? 1 : 0; // Excel AK38=孤鴻影;向天歌僅AK32
   // 「屬性轉化與技強加成」手動開關已刪除，相關旗標固定 0；保留寒光凌刃(AK52)與職業自動技強(AK55/56)。
   const AK39 = 0, AK40 = 0, AK41 = 0, AK42 = 0, AK43 = 0, AK46 = 0;
-  const AK44 = hasSmall('一線牽'), AK45 = 0;
-  const AK48 = 0, AK49 = 0;
+  const AK44 = hasSmall('一線牽'), AK45 = hasSmall('役傀術') ? 1 : 0; // Excel AK45=役傀術,Y18建築+8%
+  const AK48 = hasSmall('蕩群魔') ? 1 : 0, AK49 = hasSmall('弦音攝魄') ? 1 : 0; // Excel AK48=蕩群魔技強,AK49=弦音攝魄全技強+4%(Y20)
   const AK52 = hasSmall('寒光凌刃') ? 1 : 0, AK53 = hasSmall('鋒鏑奪魄') ? 1 : 0; // 善惡斷·黑已移百家技能，不再綁會傷+3%
   // Excel: AK55=C84*AB57(龍吟標籤技強+3%*覆蓋,進Y20)、AK56=C84*AB52(潮光+4%*覆蓋,進Y21)，職業自動給。
   const AK55 = (st.B8 === '龍吟' ? 1 : 0) * C84;
@@ -1544,7 +1565,7 @@ function calcEngine(st, ov = {}) {
             + 160*((AI45===0?1:0)-1) + AM53 + AM47*(st.C48==='淩雲'?1:0) + AB24*AL4*AD25 + AG30*1800*C86 + (AM50>0?350:0) + AM54 + C53 + C54*AK42;
 
   const Y5  = Y6 + AD23*(safeNum(st.G15) + AK44*(0.05 + 0.01*(st.C56==='相思門'?1:0)) + 0.02*AD48*2/5 + AD54) + 0.02*AB56 + 0.06*AK26 + AB51*0.02 + 0.03*AB55 + 0.01*AM41;
-  const Y15 = 1 + 0.02*AB56 + 0.06*AK26 + AD23*AD46*0.28*13/50 + AD23*AD48*0.02*2/5 + 0.03*AB55 + 0.02*AB51 + 0.01*AM41;
+  const Y15 = 1 + 0.04*AK32 + 0.02*AB56 + 0.06*AK26 // 向天歌元素+4%入戰重套(Excel Y15漏此項,只在Y16分母剝面板會變負收益) + AD23*AD46*0.28*13/50 + AD23*AD48*0.02*2/5 + 0.03*AB55 + 0.02*AB51 + 0.01*AM41;
   const Y7  = AG25 + (AB27===0.8 ? 0.2*C88 : (AB27===1 ? 0.27*C88 : 0)) + AD23*(AD28 + AD41 + AD47*12/60*0.017 + AD52*0.069 + AD43) + 0.074*AM38 + 0.03*AK53*AB23 + AG29*0.12*C87 + 0.06*AI50 + 0.1*AM25;
   const Y9  = C16 + AG51*(C17 + AI42 + (AM51===0?0:750) + (AM49>0?500:0) + AM30/0.032*(15.5*C57+256)*24/30 + AM36*C84*1000 + AM52 + (AM50===2?500:0) + AM43*600) + AG31 + AG35*400*C60;
   const Y10 = C15 < 10000 ? C15 : 0;
@@ -2054,7 +2075,7 @@ function renderAll() {
         { k:'B36', l:'小特質 2', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
         { k:'C36', l:'小特質 3', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
         { k:'B37', l:'小特質 4', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
-        { k:'C37', l:'小特質 5（外圈共6格含防禦）', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) }
+        { k:'C37', l:'小特質 5', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) }
       ]
     },
     {
@@ -2812,36 +2833,155 @@ function clearMultiStats() {
 }
 
 
-// 第三頁特質等效收益排行：以目前面板、其他特質清空為基準逐一放入試算，依收益排序。
-// 奇想天開首克+2%(宅宅門+3%)已含在站街面板，主計算不重複加；排行以 dKzp 試算其已知收益並註明。
+// 第三頁特質邊際收益排行：基準=目前完整狀態（含已選特質與面板）。
+// 已選特質顯示移除損失：拿掉該特質且面板百分比同步還原（握樞命中+4%已在面板，
+// 若靠它才剛好滿命中，移除後命中跌破100%的損失會完整反映，不會只算弈策溢出誤判不能換；
+// 劍心攻擊+3%同理）。未選特質顯示加入增益（面板百分比同步加回），並附槽位已滿時
+// 最佳換入淨值（替換哪一顆、淨增減多少，含賽季最多1個限制）。
+// Excel迴圈作法：定義名稱LAMBDA函數fn(X,Y)，X=特質金額、Y=是否已選旗標；
+// 分子=目前+X-X*Y、分母=目前-X*Y，即已選以拿掉後為基準、未選以目前為基準加入。
+// 百分比+固定值特質（劍心攻擊+3%、向天歌元素+4%、握樞命中+4%、刀意會心+6%）已含站街面板；
+// 職業轉化特質（堅骨/劍骨/裂星/靜水/藏巧/妙音/雪魄/熾骨/狂霆/催魂）金額依Excel公式含面板；
+// 奇想天開首克+2%（宅宅門+3%）已含面板C24。其餘小特質（烈焰槍/寒光凌刃/鋒鏑奪魄/蕩群魔/役傀術等）
+// 為入戰加成、不在面板，增減只切換引擎旗標。溢出命中/會心由引擎弈策/海晏轉化。
 function renderTraitYieldTables() {
   const bigEl = document.getElementById('bigTraitYieldTable');
   const smallEl = document.getElementById('smallTraitYieldTable');
   if (!bigEl || !smallEl) return;
-  const neutral = { ...S, C33:'無', C34:'無', FLEX1:'無', FLEX2:'無', C35:'無', B36:'無', C36:'無', B37:'無', C37:'無', B38:'鐵臂' };
-  const baseK = Math.max(calcEngine(neutral, { _fast:true }).K13, 1);
-  const yieldOf = (patch, ov) => calcEngine({ ...neutral, ...patch }, { _fast:true, ...(ov||{}) }).K13 / baseK - 1;
-  const curSmalls = ['C35','B36','C36','B37','C37', ...(S.C34==='無'?['FLEX1','FLEX2']:[])].map(k=>S[k]);
+  const smallSlots = ['C35','B36','C36','B37','C37', ...(S.C34==='無'?['FLEX1','FLEX2']:[])];
+  const allSmallSlots = [...smallSlots, 'B38']; // 防禦格也算已選（如雲中夢隱）
+  const PCT_TRAITS = { // 特質 -> [面板欄位, 百分比]（Excel AK30刀意會心+6%/AK31劍心攻擊+3%/AK32向天歌元素+4%/AK33握樞命中+4%）
+    '劍心/孤鴻':['C14',0.03],
+    '向天歌':['C19',0.04],
+    '握樞':['C21',0.04], '鷹隼/潛刃':['C21',0.04],
+    '刀意':['C22',0.06]
+  };
+  // Excel特質收益公式的固定值（隨技能等級C57縮放）：面板=(原值+固定值)*(1+百分比)
+  const FLAT_TRAITS = { // 特質 -> [面板欄位, 固定值]
+    '劍心/孤鴻':['C14', 25*safeNum(S.C57)-520],
+    '向天歌':['C19', 10*safeNum(S.C57)-100],
+    '握樞':['C21', 16*safeNum(S.C57)-400],
+    '刀意':['C22', 10*safeNum(S.C57)-110]
+  };
+  // Excel職業特質轉化金額（已含面板）：增減時面板同步加減；催魂蠱會傷+8%含面板C23
+  const CONV_TRAITS = { // 特質 -> [面板欄位, 金額]
+    '堅骨靈根':['C14', 1.65*safeNum(S.C27)], '雪魄':['C14', 1.65*safeNum(S.C28)],
+    '熾骨焚城':['C19', 1.07*safeNum(S.C27)], '狂霆溯空':['C19', 1.07*safeNum(S.C27)],
+    '藏巧':['C19', 1.07*safeNum(S.C26)],
+    '劍骨凌':['C18', 2*safeNum(S.C27)], '裂星':['C18', 2*safeNum(S.C26)],
+    '靜水':['C22', safeNum(S.C28)],
+    '妙音入神':['C21', 0.83*safeNum(S.C26)],
+    '催魂蠱':['C23', 8]
+  };
+  // dir=+1 加入（面板加回）、dir=-1 移除（面板還原）
+  const panelAdj = (st, name, dir) => {
+    const t = PCT_TRAITS[name], f = FLAT_TRAITS[name], c = CONV_TRAITS[name];
+    if (t) {
+      const flat = f ? f[1] : 0;
+      st[t[0]] = dir > 0 ? (safeNum(st[t[0]]) + flat) * (1 + t[1])
+                         : safeNum(st[t[0]]) / (1 + t[1]) - flat;
+    } else if (c) {
+      st[c[0]] = safeNum(st[c[0]]) + dir * c[1];
+    }
+    if (name === '奇想天開') st.C24 = safeNum(st.C24) + dir * (S.C56 === '宅宅門' ? 3 : 2);
+  };
+  const curK = Math.max(calcEngine(S, { _fast:true }).K13, 1);
+  const kOf = st => calcEngine(st, { _fast:true }).K13;
+  // 已選小特質移除損失（正值=拿掉會掉這麼多）
+  const removalSmall = name => {
+    const slot = allSmallSlots.find(k => S[k] === name);
+    if (!slot) return null;
+    const st = { ...S, [slot]: slot === 'B38' ? '鐵臂' : '無' };
+    panelAdj(st, name, -1);
+    return curK / Math.max(kOf(st),1) - 1; // Excel迴圈:已選以拿掉後為分母(持有收益)
+  };
+  // 未選小特質加入增益（純邊際：放空位；無空位時暫放防禦格試算，防禦特質不計傷害故數值等同純加入）
+  const additionSmall = name => {
+    const slot = smallSlots.find(k => !S[k] || S[k] === '無') || 'B38';
+    const st = { ...S, [slot]: name };
+    panelAdj(st, name, +1);
+    return kOf(st) / curK - 1;
+  };
+  // 未選小特質最佳換入淨值：逐一替換目前小特質格（防禦格不換、防禦特質不進一般格），遵守賽季最多1個
+  const bestSwapSmall = name => {
+    let best = null;
+    for (const slot of smallSlots) {
+      const old = S[slot];
+      if (old === name) continue;
+      const st = { ...S, [slot]: name };
+      if (countSeasonTraits(st) > 1) continue;
+      if (old && old !== '無') panelAdj(st, old, -1);
+      panelAdj(st, name, +1);
+      const net = kOf(st) / curK - 1;
+      if (!best || net > best.net) best = { net, old: old && old !== '無' ? old : '空位' };
+    }
+    return best;
+  };
+  // 大特質：已選顯示移除損失；未選顯示最佳換入淨值（大特質格/彈性格皆滿，無純加入位置）
+  const removalBig = name => {
+    const slot = ['C33','C34'].find(k => S[k] === name);
+    if (!slot) return null;
+    return curK / Math.max(kOf({ ...S, [slot]: '無' }),1) - 1; // Excel迴圈:已選以拿掉後為分母
+  };
+  const bestSwapBig = name => {
+    let best = null;
+    for (const slot of ['C33','C34']) {
+      if (!S[slot] || S[slot] === '無' || S[slot] === name) continue;
+      const net = kOf({ ...S, [slot]: name }) / curK - 1;
+      if (!best || net > best.net) best = { net, old: BIG_TRAIT_LABELS[BIG_TRAITS.indexOf(S[slot])] || S[slot] };
+    }
+    if (S.C34 === '無') { // 彈性格改帶2小：換入大特質需放棄2小特質（含面板還原）
+      const st = { ...S, C34: name };
+      for (const k of ['FLEX1','FLEX2']) if (S[k] && S[k] !== '無') panelAdj(st, S[k], -1);
+      const net = kOf(st) / curK - 1;
+      if (!best || net > best.net) best = { net, old: '彈性格2小特質' };
+    }
+    return best;
+  };
   const renderRows = (title, rows) => {
     const maxV = Math.max(...rows.map(x=>Math.max(Math.abs(x.v),0.001)), 0.01);
-    return `<div class="trait-card-head"><span class="t">${title}</span><span class="h">等效收益</span></div>` + rows.map((x,i)=>`
+    return `<div class="trait-card-head"><span class="t">${title}</span><span class="h">邊際收益</span></div>` + rows.map((x,i)=>`
     <div class="trait-row${x.cur?' cur':''}${Math.abs(x.v)<0.00005?' zero':''}${i===0&&x.v>0?' top1':''}">
       <span class="trait-rank-no">${i+1}</span>
       <span class="trait-name">${x.label}${x.season?'<span class="trait-badge season">賽季</span>':''}${x.cur?'<span class="trait-badge cur">✓目前</span>':''}${x.note?`<div class="trait-note">${x.note}</div>`:''}</span>
-      <span class="trait-val ${x.v>=0?'pos':'neg'}">${fmtPct(x.v)}</span>
-      <span class="trait-bar${x.v<0?' neg':''}"><div style="width:${Math.min(Math.abs(x.v)/maxV*100,100).toFixed(1)}%"></div></span>
+      <span class="trait-val ${x.unmodeled?'':(x.v>=0?'pos':'neg')}"${x.unmodeled?' style="color:var(--muted);font-size:14px"':''}>${x.unmodeled?'效果未計':fmtPct(x.v)}</span>
+      <span class="trait-bar${x.v<0?' neg':''}"><div style="width:${x.unmodeled?0:Math.min(Math.abs(x.v)/maxV*100,100).toFixed(1)}%"></div></span>
     </div>`).join('');
   };
-  const bigRows = BIG_TRAITS.map((n,i)=>({
-    label: BIG_TRAIT_LABELS[i], cur: S.C33===n || S.C34===n, season:false,
-    note: n===S.B8 ? '本職業大特質自動生效，潛學選它不疊加' : '',
-    v: yieldOf({ C33:n })
-  })).sort((a,b)=>b.v-a.v);
-  const smallRows = getSmallTraitOpts(S.B8).filter(n=>n!=='無').map(n=>({
-    label: n, cur: curSmalls.includes(n), season: SEASON_TRAITS.includes(n),
-    note: '',
-    v: n==='奇想天開' ? yieldOf({}, { dKzp: S.C56==='宅宅門'?0.03:0.02 }) : yieldOf({ C35:n })
-  })).sort((a,b)=>b.v-a.v);
+  const bigRows = BIG_TRAITS.map((n,i)=>{
+    const inSlot = S.C33===n || S.C34===n;
+    const isOwn = n===S.B8;
+    if (inSlot) return { label: BIG_TRAIT_LABELS[i], cur:true, season:false,
+      note: '持有收益（移除即損失）' + (isOwn ? (n==='玄機' ? '；本職業自動生效，槽位選它為疊加部分' : '；本職業自動生效，槽位選它不疊加') : ''), v: removalBig(n) };
+    if (isOwn) return { label: BIG_TRAIT_LABELS[i], cur:true, season:false,
+      note: '本職業自動生效，不可移除', v: 0 };
+    const swap = bestSwapBig(n);
+    return { label: BIG_TRAIT_LABELS[i], cur:false, season:false,
+      note: swap ? `換入淨增益（替換${swap.old}）` : '無可換入位置', v: swap ? swap.net : 0 };
+  }).sort((a,b)=>b.v-a.v);
+  // 效果未建模者標「效果未計」而非0%:防禦/團隊綁定/賽季未知/Excel無公式
+  const UNMODELED = {
+    '雲中夢隱':'防禦特質，完美格擋/化影不計傷害',
+    '一線牽':'團隊綁定增益，Excel以團隊開關閘門，未建模',
+    '萬鈞同鎧':'賽季特質，效果數值未確認',
+    '意氣神揚':'賽季特質，效果數值未確認'
+  };
+  const NOTES = {
+    '黃鐘六律/破雲':'群攻目標數+2，單體首領真0',
+    '役傀術':'召喚傷害未建模；Excel僅建築目標+8%'
+  };
+  const smallRows = getSmallTraitOpts(S.B8).filter(n=>n!=='無').map(n=>{
+    const cur = allSmallSlots.some(k=>S[k]===n);
+    if (UNMODELED[n]) return { label:n, cur, season:SEASON_TRAITS.includes(n),
+      note: UNMODELED[n], unmodeled:true, v:0 };
+    if (cur) return { label:n, cur:true, season:SEASON_TRAITS.includes(n),
+      note: '持有收益（移除即損失）' + (NOTES[n] ? `；${NOTES[n]}` : ''), v: removalSmall(n) };
+    const swap = bestSwapSmall(n);
+    return { label:n, cur:false, season:SEASON_TRAITS.includes(n),
+      note: '加入增益' + (swap ? `；最佳換入淨 ${fmtSignedPct(swap.net)}（替換${swap.old}）` : '；槽位/賽季限制下無可換入位置')
+        + (NOTES[n] ? `；${NOTES[n]}` : ''),
+      v: additionSmall(n) };
+  }).sort((a,b)=>(a.unmodeled-b.unmodeled) || (b.v-a.v));
   bigEl.innerHTML = renderRows('大特質（潛學）', bigRows);
   smallEl.innerHTML = renderRows(`小特質（${S.B8}可選）`, smallRows);
 }
@@ -2917,19 +3057,12 @@ function recalc() {
     ['武蘊·困鬥 (250破防)', r.fnPf(250,0)],
     ['武蘊·沉舟/護佑 (85忽視)', r.fnHs(85,0)],
     ['武蘊·矯准/萬鈞 (70會心)', r.fnCrit(70,0)],
-    ['武蘊·速刃 (170攻擊)', r.fnAtk(170,0)],
-    ['雜項·芳心妙愈滿階', (r.fnKz((140+r.C57)*31/35*2,0)*r.AB23+r.fnEl((140+r.C57)*31/35,0))],
-    ['雜項·鳳成天錦滿階', r.fnKz((300+3*r.C57)*1.1,0)*r.AB23+r.fnCrit((160+r.C57)*1.1,0)],
-    ['雜項·逐律流華滿階', (r.fnKz(345+r.C57*4,0)*r.AB23+r.fnEl(200+r.C57,0))*1.1],
-    ['雜項·心眼', r.fnCrit(136,0)+r.fnHsDmg(0.069,0)],
-    ['雜項·長歌獻君', (r.fnPctAtk(0.1,0)+r.fnPctEl(0.1,0)+0.34*r.C78)*13/50],
-    ['雜項·星火滿天', r.fnCritHs(800,0,0.17,0)*12/60 + 0.1*12/60],
-    ['雜項·花縈淩波', (r.fnPf(32*r.C57-454,0)*1.1+r.fnEl(13*r.C57-190,0)*1.1+r.fnPctAtk(0.02,0)+r.fnPctKz(0.07,0)*r.AB23+r.fnPctEl(0.02,0))*20/50]
+    ['武蘊·速刃 (170攻擊)', r.fnAtk(170,0)]
   ];
   if (miscSortMode === 'yield') miscRows.sort((a, b) => b[1] - a[1]);
   const maxMiscVal = Math.max(...miscRows.map(x => Math.max(x[1], 0.005)), 0.05);
   document.getElementById('miscYieldTable').innerHTML = `
-    <thead><tr><th>節點 / 雜項名稱</th><th style="text-align:right">等效收益</th></tr></thead>
+    <thead><tr><th>節點名稱</th><th style="text-align:right">等效收益</th></tr></thead>
     <tbody>${miscRows.map(([n,v]) => `<tr>
       <td class="left">${n}</td>
       <td><div class="bar-wrap"><span class="pos">${fmtPct(v)}</span><div class="bar-bg"><div class="bar-fill" style="width:${Math.min(Math.max((v/maxMiscVal)*100,0),100)}%"></div></div></div></td>
