@@ -780,7 +780,7 @@ const SMALL_TRAITS = [
 // 善惡斷·黑/善惡斷·伶音為百家技能分支（帶了有加成，如打虎一式），在百家技能選單，不在小特質。
 const SMALL_TRAIT_PROF = {
   '堅骨靈根': '血河', '熾骨焚城': '血河',
-  '弦音攝魄': '神相', '妙音入神': '神相',
+  '弦音攝魄': '神相', '妙音入神': '神相', '蕩群魔': '神相',
   '催魂蠱': '九靈', '雪魄': '九靈',
   '劍骨凌': '龍吟', '狂霆溯空': '龍吟',
   '刀意': '碎夢',
@@ -788,30 +788,40 @@ const SMALL_TRAIT_PROF = {
   '靜水': '潮光'
 };
 const SMALL_TRAIT_LABELS = SMALL_TRAITS.map(n => n === '奇想天開' ? '奇想天開（首克+2%，面板已含）' : (SMALL_TRAIT_PROF[n] ? `${n}（${SMALL_TRAIT_PROF[n]}）` : n)); // 奇想天開首領克制+2%(宅宅門+3%)已含在站街面板首領克制%,主計算不重複加,僅第二頁顯示已知收益供分析
+// 小特質職業過濾：不同職業專屬帶不了，下拉只顯示通用特質 + 目前職業專屬（滄瀾/鐵衣/素問無專屬則只通用）。
+// 劍心/孤鴻為合併選項，依現有標註視為通用。
+function getSmallTraitOpts(prof) {
+  const p = prof || (typeof S !== 'undefined' && S.B8) || '滄瀾';
+  return SMALL_TRAITS.filter(n => !SMALL_TRAIT_PROF[n] || SMALL_TRAIT_PROF[n] === p);
+}
+function getSmallTraitLabels(prof) {
+  return getSmallTraitOpts(prof).map(n => n === '奇想天開' ? '奇想天開（首克+2%，面板已含）' : n);
+}
+function isSmallTraitAllowed(name, prof) {
+  return !SMALL_TRAIT_PROF[name] || SMALL_TRAIT_PROF[name] === prof;
+}
+// 切換職業/載入時清除不合目前職業的專屬小特質，回傳被清除名稱
+function normalizeSmallTraitsForProfession(stateObj) {
+  if (!stateObj || typeof stateObj !== 'object') return [];
+  const cleared = [];
+  for (const f of ['C35','B36','C36','B37','C37','B38','C38']) {
+    const v = stateObj[f];
+    if (v && v !== '無' && !isSmallTraitAllowed(v, stateObj.B8)) { cleared.push(v); stateObj[f] = '無'; }
+  }
+  return cleared;
+}
 
-// 屬性轉化與技強加成：原本混在小特質選單裡，現改為獨立開關（開/關）。
-// legacy 為舊版小特質選項名稱，載入舊存檔時自動遷移為對應開關開啟。
-const BONUS_TOGGLES = [
-  { k: 'BN_GG_PF',   l: '根骨轉破防',    legacy: '根骨轉破防' },
-  { k: 'BN_GG_ATK',  l: '根骨轉攻擊',    legacy: '根骨轉攻擊' },
-  { k: 'BN_GG_EL',   l: '根骨轉元素',    legacy: '根骨轉元素' },
-  { k: 'BN_NL_ATK',  l: '耐力轉攻擊',    legacy: '耐力轉攻擊' },
-  { k: 'BN_NL_CRIT', l: '耐力轉會心',    legacy: '耐力轉會心' },
-  { k: 'BN_FLOW12',  l: '流派技強+12%',  legacy: '流派技強+12%' },
-  { k: 'BN_TAG4',    l: '標籤技強+4%',   legacy: '標籤技強+4%' },
-  { k: 'BN_TAG3',    l: '標籤技強+3%',   legacy: '標籤技強+3%' },
-  { k: 'BN_ALL4',    l: '全技強+4%',     legacy: '全技強+4%' },
-  { k: 'BN_ELEM6',   l: '元素增傷+6%',   legacy: '元素增傷+6%' },
-  { k: 'BN_BLDG8',   l: '建築克制+8%',   legacy: '建築克制+8%' }
-];
+// 「屬性轉化與技強加成」開關已刪除（使用者決定：沒有存在必要）。
+// 以下為舊版小特質/開關名稱，載入舊存檔時直接清除為「無」、BN_* 欄位忽略。
+const LEGACY_BONUS_TRAITS = ['根骨轉破防','根骨轉攻擊','根骨轉元素','耐力轉攻擊','耐力轉會心','流派技強+12%','標籤技強+4%','標籤技強+3%','全技強+4%','元素增傷+6%','建築克制+8%'];
 const SMALL_TRAIT_FIELD_KEYS = ['C35','B36','C36','B37','C37','B38','C38'];
-// 舊存檔遷移：小特質欄位若含轉化/技強舊選項，改為對應開關開啟、小特質改「無」。
+// 舊存檔遷移：小特質欄位若含已刪除的轉化/技強舊選項，直接清除為「無」；BN_* 舊欄位一律刪除忽略。
 function migrateLegacyBonusTraits(stateObj) {
   if (!stateObj || typeof stateObj !== 'object') return stateObj;
+  for (const k of Object.keys(stateObj)) if (k.startsWith('BN_')) delete stateObj[k];
   let legacyShaneHei = false;
   for (const f of SMALL_TRAIT_FIELD_KEYS) {
-    const t = BONUS_TOGGLES.find(x => x.legacy === stateObj[f]);
-    if (t) { stateObj[t.k] = '開'; stateObj[f] = '無'; }
+    if (LEGACY_BONUS_TRAITS.includes(stateObj[f])) stateObj[f] = '無';
     // 龍泉聽濤/瀚海無極已改為職業自動旗標，舊存檔選了就清為「無」
     if (['龍泉聽濤', '瀚海無極', '龙泉听涛', '瀚海无极'].includes(stateObj[f])) stateObj[f] = '無';
     // 善惡斷·黑已移至百家技能，舊存檔小特質選了它就清為「無」，並在下方遷移百家技能
@@ -894,9 +904,7 @@ const DEFAULT_STATE = {
   C23: 268.5, C24: 38.5, C25: 4250, C26: 2650, C27: 1650, C28: 1480,
   C30: '爆發', B31: '嘯鯨掀濤', C31: '橙', B32: '傾淚絳華', C32: '橙',
   C33: '神相', C34: '龍吟',
-  C35: '鋒鏑奪魄', B36: '刀意', C36: '役傀術', B37: '鷹隼/潛刃', C37: '烈焰槍', B38: '雲中夢隱', C38: '劍心/孤鴻',
-  BN_GG_PF: '關', BN_GG_ATK: '關', BN_GG_EL: '關', BN_NL_ATK: '關', BN_NL_CRIT: '關',
-  BN_FLOW12: '關', BN_TAG4: '關', BN_TAG3: '關', BN_ALL4: '關', BN_ELEM6: '關', BN_BLDG8: '關',
+  C35: '鋒鏑奪魄', B36: '無', C36: '役傀術', B37: '鷹隼/潛刃', C37: '烈焰槍', B38: '雲中夢隱', C38: '劍心/孤鴻',
   C39: '三金', C40: '三火', C41: '一木',
   B48: '雲影濯香', C48: '淩雲', B49: '鋒徹寒淵', C49: '淩雲',
   C50: '有', C51: '有', C52: 0, C53: 0, C54: 0, C55: 0,
@@ -1244,7 +1252,7 @@ function calcEngine(st, ov = {}) {
   const AK24cnt = (st.B8==='玄機'?1:0) + (st.C33==='玄機'?1:0) + (st.C34==='玄機'?1:0);
   const AK25 = hasBig('滄瀾'), AK26 = hasBig('神相'), AK27 = hasBig('龍吟'), AK28 = hasBig('潮光');
 
-  const smallList = [st.C35, st.B36, st.C36, st.B37, st.C37, st.B38, st.C38];
+  const smallList = [st.C35, st.B36, st.C36, st.B37, st.C37, st.B38, st.C38].filter(n => isSmallTraitAllowed(n, st.B8)); // 不合職業專屬不計
   const hasSmall = name => smallList.includes(name) ? 1 : 0;
   const AK30 = (hasSmall('催魂蠱') || hasSmall('堅骨靈根') || hasSmall('弦音攝魄')) ? 1 : 0;
   const AK31 = (hasSmall('刀意') || hasSmall('劍骨凌') || hasSmall('裂星') || hasSmall('劍心/孤鴻')) ? 1 : 0;
@@ -1254,18 +1262,14 @@ function calcEngine(st, ov = {}) {
   const AK36 = (hasSmall('雲中夢隱') || hasSmall('蕩群魔')) ? 1 : 0;
   const AK37 = hasSmall('黃鐘六律/破雲');
   const AK38 = (hasSmall('劍心/孤鴻') || hasSmall('向天歌')) ? 1 : 0;
-  // 轉化/技強改讀獨立開關；同時相容未遷移的舊小特質值，確保結果不變
-  const hasBonus = (key, legacy) => (st[key] === '開' || hasSmall(legacy)) ? 1 : 0;
-  const AK39 = hasBonus('BN_GG_ATK', '根骨轉攻擊'), AK40 = hasBonus('BN_GG_PF', '根骨轉破防');
-  const AK41 = hasBonus('BN_NL_ATK', '耐力轉攻擊'), AK42 = hasBonus('BN_NL_CRIT', '耐力轉會心');
-  const AK43 = hasBonus('BN_GG_EL', '根骨轉元素'), AK46 = 0;
-  const AK44 = hasSmall('一線牽'), AK45 = hasBonus('BN_BLDG8', '建築克制+8%');
-  const AK48 = hasBonus('BN_FLOW12', '流派技強+12%'), AK49 = hasBonus('BN_TAG4', '標籤技強+4%');
-  const AK52 = (hasBonus('BN_ELEM6', '元素增傷+6%') || hasSmall('寒光凌刃')) ? 1 : 0, AK53 = hasSmall('鋒鏑奪魄') ? 1 : 0; // 善惡斷·黑已移百家技能，不再綁會傷+3%
-  // Excel: AK55=C84*AB57(龍吟標籤技強+3%*覆蓋,進Y20)、AK56=C84*AB52(潮光+4%*覆蓋,進Y21)，職業自動給；
-  // 與手動開關取 OR，龍吟/潮光開了開關也不重複計。
-  const AK55 = ((st.B8 === '龍吟' || hasBonus('BN_TAG3', '標籤技強+3%')) ? 1 : 0) * C84;
-  const AK56 = ((st.B8 === '潮光' || hasBonus('BN_ALL4', '全技強+4%')) ? 1 : 0) * C84;
+  // 「屬性轉化與技強加成」手動開關已刪除，相關旗標固定 0；保留寒光凌刃(AK52)與職業自動技強(AK55/56)。
+  const AK39 = 0, AK40 = 0, AK41 = 0, AK42 = 0, AK43 = 0, AK46 = 0;
+  const AK44 = hasSmall('一線牽'), AK45 = 0;
+  const AK48 = 0, AK49 = 0;
+  const AK52 = hasSmall('寒光凌刃') ? 1 : 0, AK53 = hasSmall('鋒鏑奪魄') ? 1 : 0; // 善惡斷·黑已移百家技能，不再綁會傷+3%
+  // Excel: AK55=C84*AB57(龍吟標籤技強+3%*覆蓋,進Y20)、AK56=C84*AB52(潮光+4%*覆蓋,進Y21)，職業自動給。
+  const AK55 = (st.B8 === '龍吟' ? 1 : 0) * C84;
+  const AK56 = (st.B8 === '潮光' ? 1 : 0) * C84;
 
   const AB27 = st.C39 === '三金' ? 1 : (st.C39 === '二金' ? 0.8 : (st.C39 === '一金' ? 0.6 : 0));
   const AB28 = st.C40 === '三火' ? 1 : 0;
@@ -1867,6 +1871,7 @@ function renderAll() {
     S.curEquip.ring2 = '139百煉';
   }
   migrateLegacyBonusTraits(S);
+  { const _clearedTraits = normalizeSmallTraitsForProfession(S); if (_clearedTraits.length) showToast(`已清除不合${S.B8}的小特質：${[...new Set(_clearedTraits)].join('、')}`); }
   normalizeWarehouseElemStats();
   syncEquippedFromWarehouse();
   const clsInfo = CLASS_INFO[S.B8] || CLASS_INFO['滄瀾'];
@@ -1925,18 +1930,14 @@ function renderAll() {
       items: [
         { k:'C33', l:'潛學大特質1', t:'select', opts:['神相','龍吟','玄機','潮光','滄瀾','無'] },
         { k:'C34', l:'潛學大特質2', t:'select', opts:['神相','龍吟','玄機','潮光','滄瀾','無'] },
-        { k:'C35', l:'小特質 1', t:'select', opts:SMALL_TRAITS, labels:SMALL_TRAIT_LABELS },
-        { k:'B36', l:'小特質 2', t:'select', opts:SMALL_TRAITS, labels:SMALL_TRAIT_LABELS },
-        { k:'C36', l:'小特質 3', t:'select', opts:SMALL_TRAITS, labels:SMALL_TRAIT_LABELS },
-        { k:'B37', l:'小特質 4', t:'select', opts:SMALL_TRAITS, labels:SMALL_TRAIT_LABELS },
-        { k:'C37', l:'小特質 5', t:'select', opts:SMALL_TRAITS, labels:SMALL_TRAIT_LABELS },
-        { k:'B38', l:'小特質 6', t:'select', opts:SMALL_TRAITS, labels:SMALL_TRAIT_LABELS },
-        { k:'C38', l:'小特質 7', t:'select', opts:SMALL_TRAITS, labels:SMALL_TRAIT_LABELS }
+        { k:'C35', l:'小特質 1', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
+        { k:'B36', l:'小特質 2', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
+        { k:'C36', l:'小特質 3', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
+        { k:'B37', l:'小特質 4', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
+        { k:'C37', l:'小特質 5', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
+        { k:'B38', l:'小特質 6', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
+        { k:'C38', l:'小特質 7', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) }
       ]
-    },
-    {
-      title: '屬性轉化與技強加成',
-      items: BONUS_TOGGLES.map(t => ({ k: t.k, l: t.l, t: 'select', opts: ['關', '開'] }))
     },
     {
       title: '技能、門派與其他設定',
@@ -2657,6 +2658,10 @@ function onFieldChange(k, val, type) {
       S.C82 = S.B8 === '血河' ? 100 : 43;
       S.G56 = S.B8 === '神相' ? +(S.G55 * info.cov).toFixed(2) : 40;
     }
+    // 職業切換後，清除不合新職業的專屬小特質並提示；下拉只剩通用+新職業專屬
+    const _clearedTraits = normalizeSmallTraitsForProfession(S);
+    if (_clearedTraits.length) showToast(`已清除不合${S.B8}的小特質：${[...new Set(_clearedTraits)].join('、')}`);
+    renderAll();
     // 職業切換後，內功倉庫的元素詞條選項與既有詞條一起同步
     normalizeWarehouseElemStats();
     renderWarehouseCard();
