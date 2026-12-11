@@ -1,9 +1,9 @@
-html_content = r'''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>逆水寒手遊｜DPS 收益計算與背包自動尋優模擬器</title>
+<title>逆水寒手遊 3.1.1｜DPS 收益計算與背包自動尋優模擬器</title>
 <style>
   :root {
     --bg: #0b1120;
@@ -230,7 +230,7 @@ html_content = r'''<!DOCTYPE html>
     width: 88px;
     text-align: right;
   }
-  select { text-align: left; width: 112px; }
+  select { text-align: left; width: 118px; }
   input:focus, select:focus { outline: none; border-color: var(--accent); }
   input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
 
@@ -473,7 +473,7 @@ html_content = r'''<!DOCTYPE html>
 
 <div class="header-bar">
   <div class="header-title">
-    <span>逆水寒手遊｜DPS 收益與背包自動尋優模擬器</span>
+    <span>逆水寒手遊 3.1.1｜DPS 收益與背包自動尋優模擬器</span>
     <span class="badge" id="classTagBadge">元素-潮生宮 · 爆發/群體</span>
     <span class="badge gold-badge" id="ztSummaryBadge">當前周天：三金 · 三火 · 一木</span>
   </div>
@@ -486,7 +486,7 @@ html_content = r'''<!DOCTYPE html>
     <button class="sm" onclick="loadPreset('C')">讀C</button>
     <button class="sm" onclick="exportConfig()">匯出 JSON</button>
     <button class="sm" onclick="importConfig()">導入 JSON</button>
-    <button class="sm danger" onclick="resetDefault()">恢復預設</button>
+    <button class="sm danger" onclick="resetDefault()">恢復 3.1.1 預設</button>
   </div>
 </div>
 
@@ -542,7 +542,7 @@ html_content = r'''<!DOCTYPE html>
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>目標木樁 / 首領屬性明細</h2></div>
+        <div class="card-head"><h2>3.1.1 目標木樁 / 首領屬性明細</h2></div>
         <div class="form-grid" id="customBossInputs"></div>
       </div>
 
@@ -761,20 +761,22 @@ const CLASS_INFO = {
   '素問': { mainAttr: '氣海', elem: '元素-藥王穀', tags: '治療/持續', cov: 0.80 }
 };
 
+// 3.1.1 版本目標單位參數表（V4.1.0.4 基準）
 const BOSS_PRESETS = {
-  '2.3.4英雄團本木樁': [14500, 3200, 4800, 4200, 4600, 12000, 6500, 3800, 4200, '首領'],
-  '2.3.3英雄團本首領': [13200, 2900, 4300, 3800, 4200, 11200, 6000, 3500, 3900, '首領'],
-  '2.3.2普通團本首領': [11500, 2400, 3600, 3200, 3600, 10000, 5400, 3100, 3500, '首領'],
-  '幫會聯賽防禦塔/建築': [12000, 0, 3500, 3000, 3500, 10500, 5500, 3200, 3600, '建築'],
-  '自訂boss屬性': [14500, 3200, 4800, 4200, 4600, 12000, 6500, 3800, 4200, '首領']
+  '六道冥途·苦海': [45929, 44800, 8930, 8930, 8931, 40829, 10201, 22981, 5867, '首領'],
+  '六道冥途·淨土': [50362.61, 49123.94, 9792, 9792, 9792.96, 44769.72, 11186.19, 25199.80, 6433.63, '首領'],
+  '3.1.1哨塔': [37160, 22013.5, 7779, 7984, 7931, 36763, 9207, 20562, 5281, '建築'],
+  '3.1.1幫會挑戰': [31555, 19013, 6135, 6135, 6310, 28856, 7008.63, 20605, 4017, '建築'],
+  '自訂boss屬性': [45929, 44800, 8930, 8930, 8931, 40829, 10201, 22981, 5867, '首領']
 };
 
 const WEAPON_FORGINGS = ['嘯鯨掀濤', '照罪赦淵', '裁諭破願', '青刃掠森', '其他'];
 const SHOE_FORGINGS = ['傾淚絳華', '汲厄頌殤', '狩魁蕩蒼', '凜脈催元', '其他'];
 
 const SMALL_TRAITS = [
-  '無', '催魂蠱', '刀意', '役傀術', '鷹隼/潛刃', '烈焰槍',
-  '雲中夢隱', '黃鐘六律/破雲', '劍心/孤鴻', '一線牽',
+  '無', '鋒鏑奪魄', '催魂蠱', '刀意', '役傀術', '鷹隼/潛刃', '烈焰槍',
+  '雲中夢隱', '黃鐘六律/破雲', '劍心/孤鴻', '向天歌', '一線牽', '握樞', '寒光凌刃', '蕩群魔',
+  '堅骨靈根', '弦音攝魄', '劍骨凌', '裂星', '靜水',
   '根骨轉破防', '根骨轉攻擊', '根骨轉元素', '耐力轉攻擊', '耐力轉會心',
   '善惡斷·黑', '流派技強+12%', '標籤技強+4%', '標籤技強+3%', '全技強+4%', '元素增傷+6%', '建築克制+8%'
 ];
@@ -809,25 +811,26 @@ const EQUIP_SLOTS = [
   { key: 'ring2',  label: '戒指2', opts: ['141百煉', '139百煉', '137百煉', '巫雅·璃海幽珠·一四一·身法', '巫雅·璃海幽珠·一四一·幸運', '賈寶玉·通靈寶玉·木石盟·一三七', '雲皎·蜃影鳴環·一三九', '浮墨·千帆無恨戒', '無常·亦有道'] }
 ];
 
+// 3.1.1 百煉裝備基礎屬性表（V4.1.0.4 精準校準）
 const GEAR_TIER_DATA = {
-  '141百煉': { w5: 242, sk: 3102, pf: 2150, hs: 680, hx: 1650, stmz: 1120, stgj: 1580, yfel: 1250, jzhs: 640, jzmz: 1450, xlgj: 1680, xlel: 1150, t4: 2600, t2: 1450, kzp: 0.035 },
-  '139百煉': { w5: 226, sk: 2899, pf: 1980, hs: 620, hx: 1520, stmz: 1030, stgj: 1460, yfel: 1150, jzhs: 590, jzmz: 1340, xlgj: 1550, xlel: 1060, t4: 2400, t2: 1320, kzp: 0.030 },
-  '137百煉': { w5: 211, sk: 2709, pf: 1820, hs: 570, hx: 1400, stmz: 950,  stgj: 1350, yfel: 1060, jzhs: 540, jzmz: 1240, xlgj: 1430, xlel: 980,  t4: 2200, t2: 1200, kzp: 0.025 },
-  '137紫裝': { w5: 190, sk: 2431, pf: 1650, hs: 510, hx: 1260, stmz: 860,  stgj: 1220, yfel: 960,  jzhs: 480, jzmz: 1120, xlgj: 1290, xlel: 880,  t4: 1950, t2: 1050, kzp: 0.020 }
+  '141百煉': { w5: 242, sk: 3102, pf: 4574, hs: 1416, hx: 3786, stmz: 572, stgj: 1780, yfel: 2200, jzhs: 838, jzmz: 2717, xlgj: 2001.5, xlel: 1038, t4: 1404, t2: 1356, kzp: 0.168 },
+  '139百煉': { w5: 226, sk: 2899, pf: 4274, hs: 1323, hx: 3538, stmz: 534, stgj: 1663, yfel: 2056, jzhs: 783, jzmz: 2539, xlgj: 1871,   xlel: 970,  t4: 1363, t2: 1316, kzp: 0.166 },
+  '137百煉': { w5: 211, sk: 2709, pf: 3995, hs: 1236, hx: 3307, stmz: 499, stgj: 1555, yfel: 1921, jzhs: 732, jzmz: 2373, xlgj: 1748,   xlel: 906,  t4: 1322, t2: 1276, kzp: 0.163 },
+  '137紫裝': { w5: 190, sk: 2431, pf: 3604, hs: 1115, hx: 2993, stmz: 453, stgj: 1395, yfel: 1744, jzhs: 657, jzmz: 2154, xlgj: 1587,   xlel: 813,  t4: 1281, t2: 1237, kzp: 0.161 }
 };
 
 const DEFAULT_STATE = {
-  B8: '滄瀾', B11: '2.3.4英雄團本木樁',
-  D4: 14500, E4: 3200, F4: 4800, G4: 4200, H4: 4600, I4: 12000, J4: 6500, K4: 3800, L4: 4200, M4: '首領',
-  C14: 28500, C15: 18200, C16: 1450, C17: 2100, C18: 16800, C19: 11200, C20: 4100, C21: 5250, C22: 9600,
-  C23: 245.5, C24: 18.5, C25: 2850, C26: 1850, C27: 1100, C28: 980,
+  B8: '滄瀾', B11: '六道冥途·苦海',
+  D4: 45929, E4: 44800, F4: 8930, G4: 8930, H4: 8931, I4: 40829, J4: 10201, K4: 22981, L4: 5867, M4: '首領',
+  C14: 46500, C15: 38200, C16: 2450, C17: 3600, C18: 39800, C19: 21500, C20: 8200, C21: 11800, C22: 15800,
+  C23: 268.5, C24: 38.5, C25: 4250, C26: 2650, C27: 1650, C28: 1480,
   C30: '爆發', B31: '嘯鯨掀濤', C31: '橙', B32: '傾淚絳華', C32: '橙',
   C33: '神相', C34: '龍吟',
-  C35: '催魂蠱', B36: '刀意', C36: '役傀術', B37: '鷹隼/潛刃', C37: '烈焰槍', B38: '雲中夢隱', C38: '劍心/孤鴻',
+  C35: '鋒鏑奪魄', B36: '刀意', C36: '役傀術', B37: '鷹隼/潛刃', C37: '烈焰槍', B38: '雲中夢隱', C38: '劍心/孤鴻',
   C39: '三金', C40: '三火', C41: '一木',
   B48: '雲影濯香', C48: '淩雲', B49: '鋒徹寒淵', C49: '淩雲',
   C50: '有', C51: '有', C52: 0, C53: 0, C54: 0, C55: 0,
-  C56: '相思門', C57: 33, C58: '無', C59: '開', C60: 1, C61: '無',
+  C56: '相思門', C57: 52, C58: '無', C59: '開', C60: 1, C61: '無',
   ng: [
     { name: '破戟', q: '靈韻' },
     { name: '汲川', q: '普通' },
@@ -852,18 +855,18 @@ const DEFAULT_STATE = {
   J51: 100, J52: 100, J53: 100, J54: 100, J55: 5, J56: 3, J57: 3, J58: 3, J59: 3,
   J62: 0, J63: 0, J64: 0, J65: 0, J66: 0, J67: 0, J68: 0, J69: 0,
   sub: {
-    atk:  [498, 996, 1494, 1992],
-    main: [66, 132, 198, 264],
-    sf:   [66, 132, 198, 264],
-    mz:   [211, 422, 633, 844],
-    hx:   [252, 504, 756, 1008],
-    dx:   [498, 996, 1494, 1992],
-    sk:   [368, 736, 1104, 1472],
-    qel:  [297, 594, 891, 1188],
-    bel:  [368, 736, 1104, 1472],
-    pf:   [738, 1476, 2214, 2952],
-    gg:   [66, 132, 198, 264],
-    nl:   [66, 132, 198, 264]
+    atk:  [372, 438, 498, 564],
+    main: [73, 78, 85, 91],
+    sf:   [73, 78, 85, 91],
+    mz:   [158, 183, 211, 242],
+    hx:   [183, 217, 252, 287],
+    dx:   [461, 549, 640, 738],
+    sk:   [277, 322, 368, 419],
+    qel:  [217, 252, 297, 335],
+    bel:  [192, 217, 246, 277],
+    pf:   [549, 640, 738, 826],
+    gg:   [73, 78, 85, 91],
+    nl:   [73, 78, 85, 91]
   },
   P55: '貓咪', P56: '忽視傾向',
   O57: '忽視', P57: '破防', O58: '攻擊', P58: '屬攻',
@@ -890,22 +893,22 @@ const DEFAULT_STATE = {
     {
       id: 'ng_init_1', name: '破戟', q: '靈韻', equipped: true, inPool: true, locked: false,
       elems: ['金', '金', '金', '火', '火'],
-      stats: [['攻擊', 996], ['會心', 252], ['破防', 738], ['力量', 66], ['無', 0]]
+      stats: [['攻擊', 498], ['會心', 252], ['破防', 738], ['力量', 85], ['無', 0]]
     },
     {
       id: 'ng_init_2', name: '汲川', q: '普通', equipped: true, inPool: true, locked: false,
       elems: ['金', '金', '金', '火', '火'],
-      stats: [['首領克制', 736], ['會心', 504], ['攻擊', 498], ['無', 0], ['無', 0]]
+      stats: [['首領克制', 368], ['會心', 252], ['攻擊', 498], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_3', name: '破釜/鳴幹戈', q: '靈韻', equipped: true, inPool: true, locked: false,
       elems: ['金', '金', '火', '火', '木'],
-      stats: [['攻擊', 498], ['破防', 1476], ['身法', 66], ['命中', 211], ['無', 0]]
+      stats: [['攻擊', 498], ['破防', 738], ['身法', 85], ['命中', 211], ['無', 0]]
     },
     {
       id: 'ng_init_4', name: '破霄摧星', q: '普通', equipped: true, inPool: true, locked: false,
       elems: ['金', '金', '火', '火', '木'],
-      stats: [['會心', 504], ['攻擊', 498], ['全元素攻擊', 297], ['力量', 66], ['無', 0]]
+      stats: [['會心', 252], ['攻擊', 498], ['全元素攻擊', 297], ['力量', 85], ['無', 0]]
     },
     {
       id: 'ng_init_5', name: '掠時紋', q: '普通', equipped: true, inPool: true, locked: false,
@@ -915,27 +918,27 @@ const DEFAULT_STATE = {
     {
       id: 'ng_init_6', name: '日月兩儀', q: '普通', equipped: true, inPool: true, locked: false,
       elems: ['金', '火', '火', '木', '水'],
-      stats: [['攻擊', 996], ['命中', 211], ['會心', 252], ['身法', 66], ['無', 0]]
+      stats: [['攻擊', 498], ['命中', 211], ['會心', 252], ['身法', 85], ['無', 0]]
     },
     {
       id: 'ng_init_7', name: '昆吾斷玉', q: '靈韻', equipped: false, inPool: true, locked: false,
       elems: ['金', '金', '金', '火', '木'],
-      stats: [['會心', 756], ['攻擊', 498], ['首領克制', 368], ['無', 0], ['無', 0]]
+      stats: [['會心', 287], ['攻擊', 498], ['首領克制', 368], ['無', 0], ['無', 0]]
     },
     {
       id: 'ng_init_8', name: '灼鋒淨域', q: '普通', equipped: false, inPool: true, locked: false,
       elems: ['金', '火', '火', '火', '木'],
-      stats: [['破防', 1476], ['攻擊', 498], ['命中', 211], ['力量', 66], ['無', 0]]
+      stats: [['破防', 738], ['攻擊', 498], ['命中', 211], ['力量', 85], ['無', 0]]
     },
     {
       id: 'ng_init_9', name: '逢虛', q: '靈韻', equipped: false, inPool: true, locked: false,
       elems: ['金', '金', '火', '木', '木'],
-      stats: [['攻擊', 996], ['全元素攻擊', 297], ['會心', 252], ['身法', 66], ['無', 0]]
+      stats: [['攻擊', 498], ['全元素攻擊', 297], ['會心', 252], ['身法', 85], ['無', 0]]
     },
     {
       id: 'ng_init_10', name: '嘯淩雲', q: '普通', equipped: false, inPool: true, locked: false,
       elems: ['金', '火', '火', '木', '木'],
-      stats: [['首領克制', 736], ['破防', 738], ['會心', 252], ['攻擊', 498], ['無', 0]]
+      stats: [['首領克制', 368], ['破防', 738], ['會心', 252], ['攻擊', 498], ['無', 0]]
     }
   ]
 };
@@ -960,8 +963,14 @@ function deepMerge(target, src) {
 
 function loadInitialState() {
   try {
-    const raw = localStorage.getItem('nsh_v5000_opt_state');
-    if (raw) return deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(raw));
+    const raw = localStorage.getItem('nsh_v311_opt_state');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.B11 && !BOSS_PRESETS[parsed.B11]) {
+        parsed.B11 = '六道冥途·苦海';
+      }
+      return deepMerge(structuredClone(DEFAULT_STATE), parsed);
+    }
   } catch (e) {}
   return structuredClone(DEFAULT_STATE);
 }
@@ -969,7 +978,7 @@ function loadInitialState() {
 let S = loadInitialState();
 
 function saveState() {
-  try { localStorage.setItem('nsh_v5000_opt_state', JSON.stringify(S)); } catch (e) {}
+  try { localStorage.setItem('nsh_v311_opt_state', JSON.stringify(S)); } catch (e) {}
 }
 
 function showToast(msg) {
@@ -982,12 +991,12 @@ function showToast(msg) {
 }
 
 function savePreset(slot) {
-  localStorage.setItem('nsh_v5000_preset_' + slot, JSON.stringify(S));
+  localStorage.setItem('nsh_v311_preset_' + slot, JSON.stringify(S));
   showToast(`已儲存至配置 ${slot}`);
 }
 
 function loadPreset(slot) {
-  const raw = localStorage.getItem('nsh_v5000_preset_' + slot);
+  const raw = localStorage.getItem('nsh_v311_preset_' + slot);
   if (!raw) { showToast(`配置 ${slot} 尚未存檔`); return; }
   S = deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(raw));
   renderAll();
@@ -1020,7 +1029,6 @@ function fmtSignedPct(v, d = 2) {
   return (pct >= 0 ? '+' : '') + pct.toFixed(d) + '%';
 }
 
-// 依據 6 顆內功的 30 個元素自動判定金/火/木周天
 function calcZhouTianFromNgs(sixNgs) {
   const counts = { '金': 0, '木': 0, '火': 0, '水': 0, '土': 0 };
   for (const ng of (sixNgs || [])) {
@@ -1042,7 +1050,6 @@ function calcZhouTianFromNgs(sixNgs) {
   };
 }
 
-// 同步倉庫中「已佩戴 6 顆」到核心狀態 S.ng、周天與天后手鐲標記
 function syncEquippedFromWarehouse() {
   const eq6 = (S.warehouse || []).filter(x => x.equipped).slice(0, 6);
   S.ng = eq6.map(x => ({ name: x.name, q: x.q }));
@@ -1079,9 +1086,14 @@ function calcEngine(st, ov = {}) {
 
   const smallList = [st.C35, st.B36, st.C36, st.B37, st.C37, st.B38, st.C38];
   const hasSmall = name => smallList.includes(name) ? 1 : 0;
-  const AK30 = hasSmall('催魂蠱'), AK31 = hasSmall('刀意'), AK32 = hasSmall('役傀術');
-  const AK33 = hasSmall('鷹隼/潛刃'), AK35 = hasSmall('烈焰槍'), AK36 = hasSmall('雲中夢隱');
-  const AK37 = hasSmall('黃鐘六律/破雲'), AK38 = hasSmall('劍心/孤鴻');
+  const AK30 = (hasSmall('催魂蠱') || hasSmall('堅骨靈根') || hasSmall('弦音攝魄')) ? 1 : 0;
+  const AK31 = (hasSmall('刀意') || hasSmall('劍骨凌') || hasSmall('裂星')) ? 1 : 0;
+  const AK32 = (hasSmall('役傀術') || hasSmall('靜水')) ? 1 : 0;
+  const AK33 = (hasSmall('鷹隼/潛刃') || hasSmall('鋒鏑奪魄') || hasSmall('握樞')) ? 1 : 0;
+  const AK35 = (hasSmall('烈焰槍') || hasSmall('寒光凌刃')) ? 1 : 0;
+  const AK36 = (hasSmall('雲中夢隱') || hasSmall('蕩群魔')) ? 1 : 0;
+  const AK37 = hasSmall('黃鐘六律/破雲');
+  const AK38 = (hasSmall('劍心/孤鴻') || hasSmall('向天歌')) ? 1 : 0;
   const AK39 = hasSmall('根骨轉攻擊'), AK40 = hasSmall('根骨轉破防');
   const AK41 = hasSmall('耐力轉攻擊'), AK42 = hasSmall('耐力轉會心');
   const AK43 = hasSmall('根骨轉元素'), AK46 = 0;
@@ -1404,7 +1416,6 @@ function calcEngine(st, ov = {}) {
   };
 }
 
-// 單套 12 件裝備的絕對屬性總和（用於快速計算任意兩套裝備的淨差值）
 function calcSingleGearProfile(equipMap, st, ctx) {
   const { AB23, AB24, AK36, AK37, AK38, AK39, AK40, AK41, AK42, AG51 } = ctx;
   const vals = Object.values(equipMap);
@@ -1624,7 +1635,6 @@ function calcSingleGearProfile(equipMap, st, ctx) {
   };
 }
 
-// 計算 6 顆內功副詞條帶來的面板加成總和
 function calcSixNgStats(ngItems, st, ctx) {
   const cls = CLASS_INFO[st.B8] || CLASS_INFO['滄瀾'];
   const C70 = safeNum(st.C70);
@@ -1657,7 +1667,7 @@ function renderAll() {
   const clsInfo = CLASS_INFO[S.B8] || CLASS_INFO['滄瀾'];
   const topDefs = [
     { k:'B8', l:'職業選擇', t:'select', opts:Object.keys(CLASS_INFO) },
-    { k:'B11', l:'目標選擇', t:'select', opts:Object.keys(BOSS_PRESETS) }
+    { k:'B11', l:'3.1.1目標選擇', t:'select', opts:Object.keys(BOSS_PRESETS) }
   ];
   const statCols = [
     [
@@ -1727,7 +1737,7 @@ function renderAll() {
         { k:'B49', l:'絕技技能', t:'select', opts:['其他絕技','鋒徹寒淵','百步飛劍','流風千刃','燼海焚蓮'] },
         { k:'C49', l:'絕技等階', t:'select', opts:['初傳','進階','化境','登峰','絕塵','淩雲'] },
         { k:'C56', l:'江湖門派', t:'select', opts:['相思門','宅宅門','其他'] },
-        { k:'C57', l:'技能等級', t:'num' },
+        { k:'C57', l:'技能等級 (3.1.1)', t:'num' },
         { k:'C58', l:'橙武裝等', t:'select', opts:['無','125','127','129','131','133','135'] },
         { k:'C59', l:'奕策制變', t:'select', opts:['關','開'] },
         { k:'C60', l:'周圍敵方數', t:'select', opts:[1,2,3] }
@@ -1970,7 +1980,7 @@ function addWarehouseNg() {
     inPool: true,
     locked: false,
     elems: ['金','金','火','火','木'],
-    stats: [['攻擊', 498], ['會心', 252], ['破防', 738], ['身法', 66], ['無', 0]]
+    stats: [['攻擊', 498], ['會心', 252], ['破防', 738], ['身法', 85], ['無', 0]]
   });
   renderWarehouseCard();
   renderOptimizerTab();
@@ -2187,7 +2197,6 @@ function runAutoOptimizer() {
   const curEquippedNgs = S.warehouse.filter(x => x.equipped).slice(0, 6);
   const baseNgStats = calcSixNgStats(curEquippedNgs, S, baseRes);
 
-  // 1. 生成所有裝備組合並預先計算相對於當前裝備的差值
   const gearCombos = [];
   const buildGearRec = (idx, curMap) => {
     if (idx === slotLists.length) {
@@ -2216,7 +2225,6 @@ function runAutoOptimizer() {
   };
   buildGearRec(0, {});
 
-  // 2. 生成所有 6 顆內功組合並用周天剪枝
   const validNgCombos = [];
   const chooseNgs = (start, chosen) => {
     if (chosen.length === need) {
@@ -2247,7 +2255,6 @@ function runAutoOptimizer() {
   };
   chooseNgs(0, []);
 
-  // 3. 交叉評估並維護 Top 5 排行榜
   const top5 = [];
   let passedCount = 0;
 
@@ -2612,13 +2619,13 @@ function recalc() {
 
 // ==================== 分頁 3 曲線繪製 ====================
 const CURVE_META = [
-  { key:'C14', name:'攻擊', unit:498, color:'#38bdf8', maxVal:60000 },
-  { key:'C19', name:'元素攻擊', unit:297, color:'#a78bfa', maxVal:28000 },
-  { key:'C18', name:'破防', unit:738, color:'#fb923c', maxVal:42000 },
-  { key:'C20', name:'忽視抗性', unit:211, color:'#34d399', maxVal:13000 },
-  { key:'C21', name:'命中', unit:211, color:'#fbbf24', maxVal:16000 },
-  { key:'C22', name:'會心', unit:252, color:'#f472b6', maxVal:26000 },
-  { key:'C15', name:'首領/建築克制', unit:368, color:'#60a5fa', maxVal:65000 }
+  { key:'C14', name:'攻擊', unit:498, color:'#38bdf8', maxVal:90000 },
+  { key:'C19', name:'元素攻擊', unit:297, color:'#a78bfa', maxVal:45000 },
+  { key:'C18', name:'破防', unit:738, color:'#fb923c', maxVal:75000 },
+  { key:'C20', name:'忽視抗性', unit:211, color:'#34d399', maxVal:20000 },
+  { key:'C21', name:'命中', unit:211, color:'#fbbf24', maxVal:30000 },
+  { key:'C22', name:'會心', unit:252, color:'#f472b6', maxVal:40000 },
+  { key:'C15', name:'首領/建築克制', unit:368, color:'#60a5fa', maxVal:90000 }
 ];
 
 function renderCurveTab() {
@@ -2809,67 +2816,14 @@ function importConfig() {
 }
 
 function resetDefault() {
-  if (!confirm('確定要恢復為預設面板與內功倉庫嗎？')) return;
+  if (!confirm('確定要恢復為 3.1.1 預設面板與內功倉庫嗎？')) return;
+  localStorage.removeItem('nsh_v311_opt_state');
   S = structuredClone(DEFAULT_STATE);
   renderAll();
-  showToast('已恢復預設配置');
+  showToast('已恢復 3.1.1 預設配置');
 }
 
 renderAll();
 </script>
 </body>
 </html>
-'''
-
-filename = '逆水寒手遊_DPS收益與自動尋優模擬器.txt'
-with open(filename, 'w', encoding='utf-8') as f:
-    f.write(html_content.lstrip())
-
-# Static syntax & integrity verification
-with open(filename, 'r', encoding='utf-8') as f:
-    code = f.read()
-
-script_part = code.split('<script>')[1].split('</script>')[0]
-
-import re
-# Check brace/paren balance (ignoring string literals roughly via token scan)
-# Use a simple tokenizer to strip strings and comments
-token_re = re.compile(
-    r'//[^\n]*|/\*[\s\S]*?\*/|`(?:\\.|[^\\`])*`|\'(?:\\.|[^\\\'])*\'|"(?:\\.|[^\\"])*"',
-)
-stripped = token_re.sub('""', script_part)
-
-open_b = stripped.count('{')
-close_b = stripped.count('}')
-open_p = stripped.count('(')
-close_p = stripped.count(')')
-open_k = stripped.count('[')
-close_k = stripped.count(']')
-
-print(f"Lines: {len(code.splitlines())}")
-print(f"Braces: {{ {open_b} vs }} {close_b}")
-print(f"Parens: ( {open_p} vs ) {close_p}")
-print(f"Brackets: [ {open_k} vs ] {close_k}")
-
-# Check duplicate const/let in same brace depth
-scope_stack = [{}]
-decl_pattern = re.compile(r'^\s*(const|let)\s+([A-Za-z0-9_$]+)\b')
-dups = []
-for idx, line in enumerate(stripped.splitlines(), 1):
-    m = decl_pattern.match(line)
-    if m:
-        name = m.group(2)
-        if name in scope_stack[-1]:
-            dups.append((name, idx, scope_stack[-1][name]))
-        else:
-            scope_stack[-1][name] = idx
-    for ch in line:
-        if ch == '{':
-            scope_stack.append({})
-        elif ch == '}':
-            if len(scope_stack) > 1:
-                scope_stack.pop()
-
-print("Duplicate declarations in same scope:", dups)
-assert open_b == close_b and open_p == close_p and open_k == close_k and len(dups) == 0
-print("ALL CHECKS PASSED!")
