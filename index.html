@@ -24,7 +24,7 @@
     background: var(--bg);
     color: var(--text);
     font-family: "Microsoft JhengHei", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.45;
   }
   .header-bar {
@@ -44,12 +44,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 700;
     color: #f8fafc;
   }
   .badge {
-    font-size: 13px;
+    font-size: 14px;
     padding: 2px 8px;
     border-radius: 999px;
     background: rgba(56, 189, 248, 0.14);
@@ -79,19 +79,19 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 5px 10px;
-    font-size: 14px;
+    font-size: 15px;
     cursor: pointer;
     transition: 0.15s;
   }
   button:hover { border-color: var(--accent); color: #fff; }
   button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 700; }
   button.primary:hover { background: #0369a1; }
-  button.sm { padding: 3px 8px; font-size: 13.5px; }
+  button.sm { padding: 3px 8px; font-size: 14.5px; }
   button.danger:hover { border-color: var(--red); color: var(--red); }
 
   .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
     gap: 8px;
     margin-bottom: 12px;
   }
@@ -105,10 +105,10 @@
     background: linear-gradient(135deg, #162442 0%, #1e325c 100%);
     border-color: rgba(251, 191, 36, 0.55);
   }
-  .kpi .label { font-size: 13px; color: var(--muted); }
-  .kpi .val { font-size: 19px; font-weight: 700; color: #f8fafc; margin: 2px 0; }
-  .kpi.highlight .val { color: var(--gold); font-size: 21px; }
-  .kpi .hint { font-size: 13px; color: var(--muted); }
+  .kpi .label { font-size: 14px; color: var(--muted); }
+  .kpi .val { font-size: 20px; font-weight: 700; color: #f8fafc; margin: 2px 0; }
+  .kpi.highlight .val { color: var(--gold); font-size: 22px; }
+  .kpi .hint { font-size: 14px; color: var(--muted); }
   .kpi .hint.ok { color: var(--green); }
   .kpi .hint.warn { color: var(--gold); }
 
@@ -122,7 +122,7 @@
   }
   .tab-btn {
     padding: 7px 16px;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     border-radius: 8px;
     background: var(--card);
@@ -138,7 +138,7 @@
 
   .grid-2 {
     display: grid;
-    grid-template-columns: 1.15fr 1fr;
+    grid-template-columns: minmax(0,1fr) minmax(0,1.3fr);
     gap: 12px;
   }
   .grid-equal {
@@ -168,12 +168,12 @@
   }
   .card-head h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: 17px;
     color: #f8fafc;
   }
   h3 {
     margin: 10px 0 6px;
-    font-size: 14.5px;
+    font-size: 15.5px;
     color: var(--accent);
     font-weight: 600;
   }
@@ -202,7 +202,7 @@
   }
   .form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
     gap: 6px 10px;
   }
   .form-row {
@@ -217,7 +217,7 @@
   }
   .form-row label {
     color: var(--muted);
-    font-size: 14px;
+    font-size: 15px;
     white-space: nowrap;
   }
   input[type="number"], input[type="text"], select {
@@ -226,7 +226,7 @@
     border: 1px solid #334155;
     border-radius: 5px;
     padding: 3px 6px;
-    font-size: 14px;
+    font-size: 15px;
     width: 88px;
     text-align: right;
   }
@@ -236,13 +236,23 @@
 
   .buff-disabled { opacity: 0.45; pointer-events: none; }
 
-  /* 內功倉庫樣式 */
+  /* 內功倉庫樣式：全畫面兩欄排列，窄螢幕回單欄 */
+  #warehouseList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+  }
+  @media (max-width: 1400px) {
+    #warehouseList { grid-template-columns: 1fr; }
+  }
   .wh-item {
     background: #10182b;
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 8px 10px;
-    margin-bottom: 8px;
+    margin-bottom: 0;
+    min-width: 0;
   }
   .wh-item.equipped {
     border-color: rgba(52, 211, 153, 0.55);
@@ -274,7 +284,7 @@
   .el-土 { color: #d97706 !important; }
   .wh-subs {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
     gap: 5px;
   }
   .wh-sub-cell {
@@ -286,16 +296,18 @@
     border: 1px solid #1e293b;
   }
   .wh-sub-cell select {
-    width: 84px;
+    width: 80px;
+    min-width: 0;
     border: none;
     padding: 1px 2px;
-    font-size: 13.5px;
+    font-size: 14.5px;
   }
   .wh-sub-cell input {
-    width: 52px;
+    width: 50px;
+    min-width: 0;
     border: none;
     padding: 1px 3px;
-    font-size: 13.5px;
+    font-size: 14.5px;
   }
 
   /* 尋優分頁樣式 */
@@ -324,7 +336,7 @@
     gap: 4px;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 13.5px;
+    font-size: 14.5px;
     background: rgba(56, 189, 248, 0.14);
     border: 1px solid rgba(56, 189, 248, 0.4);
     color: #e0f2fe;
@@ -385,7 +397,7 @@
     border-radius: 8px;
     background: rgba(251, 191, 36, 0.1);
     color: #fde68a;
-    font-size: 14px;
+    font-size: 15px;
   }
   .input-warnings.show { display: block; }
   .input-warnings ul { margin: 4px 0 0; padding-left: 18px; }
@@ -396,7 +408,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     background: rgba(16, 24, 43, 0.72);
-    font-size: 14px;
+    font-size: 15px;
     overflow-wrap: anywhere;
   }
   .diff-title { color: #f8fafc; font-weight: 700; margin-bottom: 5px; }
@@ -414,7 +426,7 @@
     margin-top: 4px;
   }
   .pill {
-    font-size: 13.5px;
+    font-size: 14.5px;
     padding: 2px 7px;
     border-radius: 5px;
     background: #1e293b;
@@ -435,7 +447,7 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 14px;
+    font-size: 15px;
   }
   th, td {
     padding: 5px 7px;
@@ -465,6 +477,29 @@
   }
   .bar-fill { height: 100%; background: var(--green); border-radius: 99px; }
   .bar-fill.gold-fill { background: var(--gold); }
+  /* 特質等效收益排行（第三頁） */
+  .trait-rank-grid { display:grid; grid-template-columns:minmax(320px,5fr) minmax(360px,7fr); gap:12px; align-items:start; }
+  .trait-card { background:linear-gradient(160deg,#141f38,#10182b); border:1px solid var(--border); border-radius:10px; padding:10px 12px 6px; }
+  .trait-card-head { display:flex; justify-content:space-between; align-items:baseline; padding-bottom:7px; border-bottom:1px solid rgba(56,189,248,.25); margin-bottom:4px; }
+  .trait-card-head .t { font-size:16px; font-weight:700; color:#f8fafc; }
+  .trait-card-head .h { font-size:14px; color:var(--muted); }
+  .trait-row { display:grid; grid-template-columns:26px 1fr 76px 110px; align-items:center; gap:8px; padding:5px 6px; border-radius:6px; }
+  .trait-row + .trait-row { border-top:1px solid rgba(38,52,80,.55); }
+  .trait-row.cur { background:rgba(56,189,248,.10); box-shadow:inset 2px 0 0 var(--accent); }
+  .trait-row.zero { opacity:.45; }
+  .trait-rank-no { text-align:center; font-size:14px; font-weight:700; color:var(--muted); background:#1e293b; border-radius:6px; padding:1px 0; }
+  .trait-row.top1 .trait-rank-no { color:#0b1120; background:linear-gradient(135deg,#fde68a,var(--gold)); }
+  .trait-name { font-size:16px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .trait-note { font-size:14px; color:var(--muted); white-space:normal; }
+  .trait-badge { display:inline-block; font-size:13px; line-height:1.5; padding:0 6px; border-radius:999px; vertical-align:1px; margin-left:5px; }
+  .trait-badge.season { color:var(--gold); border:1px solid rgba(251,191,36,.5); background:rgba(251,191,36,.10); }
+  .trait-badge.cur { color:var(--accent); border:1px solid rgba(56,189,248,.5); background:rgba(56,189,248,.10); }
+  .trait-val { text-align:right; font-variant-numeric:tabular-nums; font-weight:700; font-size:16px; }
+  .trait-bar { height:7px; background:#1e293b; border-radius:99px; overflow:hidden; }
+  .trait-bar > div { height:100%; border-radius:99px; background:linear-gradient(90deg,#0ea5e9,var(--green)); }
+  .trait-bar.neg > div { background:linear-gradient(90deg,#f87171,#dc2626); }
+  @media (max-width:900px){ .trait-rank-grid{grid-template-columns:1fr;} .trait-row{grid-template-columns:24px 1fr 70px 70px;} }
+
 
   details.collapsible {
     background: var(--card);
@@ -477,7 +512,7 @@
     cursor: pointer;
     font-weight: 700;
     color: var(--accent);
-    font-size: 15.5px;
+    font-size: 16.5px;
     user-select: none;
   }
   #toast {
@@ -488,7 +523,7 @@
     color: #fff;
     padding: 8px 14px;
     border-radius: 8px;
-    font-size: 14.5px;
+    font-size: 15.5px;
     font-weight: 600;
     box-shadow: 0 8px 20px rgba(0,0,0,0.45);
     opacity: 0;
@@ -566,7 +601,7 @@
             <button class="sm primary" onclick="addWarehouseNg()">+ 新增內功</button>
           </div>
         </div>
-        <div style="font-size:13.5px;color:var(--muted);margin-bottom:8px">
+        <div style="font-size:14.5px;color:var(--muted);margin-bottom:8px">
           勾選「目前佩戴」代表你現在站街面板上正戴著的 6 顆內功；其餘內功可留在倉庫作為尋優候補。每顆內功最多可填 7 個詞條。
         </div>
         <div id="warehouseList"></div>
@@ -602,7 +637,7 @@
           <h2>步驟 1：勾選背包候補裝備（猶豫部位）</h2>
           <button class="sm" onclick="clearGearCandidates()">清空額外候補</button>
         </div>
-        <div style="font-size:13.5px;color:var(--muted);margin-bottom:8px">
+        <div style="font-size:14.5px;color:var(--muted);margin-bottom:8px">
           系統預設保留你身上現有裝備；只需針對「想比較替換」的部位新增背包裡有的備選裝備即可。
         </div>
         <div id="optGearSlotsContainer"></div>
@@ -631,7 +666,7 @@
           </div>
         </div>
 
-        <div style="font-size:13.5px;color:var(--muted);margin-bottom:6px">周天需求：勾選才限制（至少達到所選等級）；沒勾選的元素隨機湊最高輸出組合。</div>
+        <div style="font-size:14.5px;color:var(--muted);margin-bottom:6px">周天需求：勾選才限制（至少達到所選等級）；沒勾選的元素隨機湊最高輸出組合。</div>
         <div class="form-grid" style="margin-bottom:10px">
           <div class="form-row">
             <label style="color:#fbbf24"><input type="checkbox" id="optMust3Gold" checked onchange="updateOptEstimate()"> 希望湊出「金」</label>
@@ -657,10 +692,10 @@
 
         <div style="background:#10182b;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px">
           <div id="optComboCountText" style="font-weight:700;color:#f8fafc;margin-bottom:2px">預計評估組合數計算中...</div>
-          <div id="optComboHintText" style="font-size:13.5px;color:var(--muted)">全本地純數學引擎運算，通常 0.1～0.3 秒內完成</div>
+          <div id="optComboHintText" style="font-size:14.5px;color:var(--muted)">全本地純數學引擎運算，通常 0.1～0.3 秒內完成</div>
         </div>
 
-        <button class="primary" style="width:100%;padding:10px;font-size:16px;border-radius:8px" onclick="runAutoOptimizer()">
+        <button class="primary" style="width:100%;padding:10px;font-size:17px;border-radius:8px" onclick="runAutoOptimizer()">
           開始自動尋優（計算最佳配裝與內功推薦）
         </button>
       </div>
@@ -684,11 +719,10 @@
 <div id="tab3" class="tab-pane">
   <div class="card">
     <div class="card-head"><h2>特質等效收益排行（目前職業可選）</h2></div>
-    <div style="font-size:14px;color:var(--muted);margin-bottom:8px">以目前面板試算：其他特質清空為基準，逐一放入該特質的等效收益，依收益高到低排列。槽位限制：大特質格只能帶大特質；彈性格帶 1 大特質或改帶 2 小特質；防禦格強制帶防禦特質；賽季特質最多選 1 個；小特質不可重複。尋優不選特質，請依此排行自行搭配。</div>
-    <div class="grid-equal">
-      <div><table id="bigTraitYieldTable"></table></div>
-      <div><table id="smallTraitYieldTable"></table></div>
-      <div><table id="defTraitYieldTable"></table></div>
+    <div style="font-size:15px;color:var(--muted);margin-bottom:8px">以目前面板試算：其他特質清空為基準，逐一放入該特質的等效收益，依收益高到低排列。槽位限制：大特質格只能帶大特質；彈性格帶 1 大特質或改帶 2 小特質；防禦格強制帶防禦特質；賽季特質最多選 1 個；小特質不可重複。尋優不選特質，請依此排行自行搭配。</div>
+    <div class="trait-rank-grid">
+      <div class="trait-card" id="bigTraitYieldTable"></div>
+      <div class="trait-card" id="smallTraitYieldTable"></div>
     </div>
   </div>
 
@@ -737,7 +771,7 @@
       <div class="form-grid" id="multiStatInputs"></div>
       <div class="form-row" style="margin-top:10px;border:1px solid var(--gold)">
         <label style="color:#f8fafc;font-weight:700">混合變化總收益提升</label>
-        <span id="j70Result" class="gold" style="font-size:17px">+0.00%</span>
+        <span id="j70Result" class="gold" style="font-size:18px">+0.00%</span>
       </div>
     </div>
   </div>
@@ -806,7 +840,7 @@ const SMALL_TRAIT_PROF = {
   '裂星': '玄機', '藏巧': '玄機',
   '靜水': '潮光'
 };
-const SMALL_TRAIT_LABELS = SMALL_TRAITS.map(n => n === '奇想天開' ? '奇想天開（首克+2%，面板已含）' : (SMALL_TRAIT_PROF[n] ? `${n}（${SMALL_TRAIT_PROF[n]}）` : n)); // 奇想天開首領克制+2%(宅宅門+3%)已含在站街面板首領克制%,主計算不重複加,第三頁排行以首克+2%試算顯示
+const SMALL_TRAIT_LABELS = SMALL_TRAITS.map(n => SMALL_TRAIT_PROF[n] ? `${n}（${SMALL_TRAIT_PROF[n]}）` : n); // 奇想天開標籤純名稱；其首克收益已含面板，主計算不重複加，第三頁排行以 dKzp 試算
 // 小特質職業過濾：不同職業專屬帶不了，下拉只顯示通用特質 + 目前職業專屬（滄瀾/鐵衣/素問無專屬則只通用）。
 // 劍心/孤鴻為合併選項，依現有標註視為通用。
 function getSmallTraitOpts(prof) {
@@ -814,7 +848,7 @@ function getSmallTraitOpts(prof) {
   return SMALL_TRAITS.filter(n => !SMALL_TRAIT_PROF[n] || SMALL_TRAIT_PROF[n] === p);
 }
 function getSmallTraitLabels(prof) {
-  return getSmallTraitOpts(prof).map(n => n === '奇想天開' ? '奇想天開（首克+2%，面板已含）' : (SEASON_TRAITS.includes(n) ? n+'（賽季）' : n));
+  return getSmallTraitOpts(prof).map(n => SEASON_TRAITS.includes(n) ? n+'（賽季）' : n);
 }
 function isSmallTraitAllowed(name, prof) {
   return !SMALL_TRAIT_PROF[name] || SMALL_TRAIT_PROF[name] === prof;
@@ -2151,10 +2185,10 @@ function renderWarehouseCard() {
           </select>
         </div>
         <div class="wh-elems">
-          <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;font-size:13px;color:var(--gold)" title="逢虛特殊位置:天生6點屬性隨機,自動補缺口往最高輸出分配">
+          <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;font-size:14px;color:var(--gold)" title="逢虛特殊位置:天生6點屬性隨機,自動補缺口往最高輸出分配">
             <input type="checkbox" ${isFengxuNg(ng)?'checked':''} onchange="S.warehouse[${idx}].fengxu=this.checked;syncEquippedFromWarehouse();renderWarehouseCard();renderOptimizerTab();recalc()"> 逢虛位
           </label>
-          ${isFengxuNg(ng) ? `<span style="font-size:13px;color:var(--gold)">6點自動分配</span>` : [0,1,2,3,4].map(eIdx => {
+          ${isFengxuNg(ng) ? `<span style="font-size:14px;color:var(--gold)">6點自動分配</span>` : [0,1,2,3,4].map(eIdx => {
             const curEl = (ng.elems && ng.elems[eIdx]) || '金';
             return `<select class="el-sel el-${curEl}" onchange="onWhElemChange(${idx}, ${eIdx}, this.value)">
               ${ELEM_TYPES.map(et => `<option value="${et}" ${curEl===et?'selected':''}>${et}</option>`).join('')}
@@ -2258,7 +2292,7 @@ function renderOptimizerTab() {
               <option value="">+ 新增此部位候補裝備...</option>
               ${availToAdd.map(o => `<option value="${o}">${o}</option>`).join('')}
             </select>
-          ` : `<span style="font-size:13px;color:var(--muted)">已全選</span>`}
+          ` : `<span style="font-size:14px;color:var(--muted)">已全選</span>`}
         </div>
         <div class="cand-chips">
           <span class="chip base-chip">身上：${baseItem}</span>
@@ -2279,11 +2313,11 @@ function renderOptimizerTab() {
     return `
       <div class="ng-pool-card ${ng.locked ? 'locked' : (ng.inPool ? 'included' : '')}">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
-          <strong style="color:${ng.q==='靈韻'?'var(--gold)':'#f8fafc'}">${ng.name} <span style="font-size:13px">(${ng.q})</span></strong>
+          <strong style="color:${ng.q==='靈韻'?'var(--gold)':'#f8fafc'}">${ng.name} <span style="font-size:14px">(${ng.q})</span></strong>
           <span>${elStr}</span>
         </div>
-        <div style="font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${topStats || '無副詞條'}</div>
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2px;font-size:13.5px">
+        <div style="font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${topStats || '無副詞條'}</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2px;font-size:14.5px">
           <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer">
             <input type="checkbox" ${ng.inPool || ng.locked ? 'checked' : ''} onchange="toggleNgPool(${idx}, this.checked)"> 納入候選
           </label>
@@ -2574,7 +2608,7 @@ function runAutoOptimizer() {
   if (top5.length === 0) {
     resWrap.innerHTML = `<div style="padding:20px;background:#10182b;border:1px solid var(--red);border-radius:8px;color:#fecaca">
       <strong>沒有找到符合全部篩選條件的搭配！</strong><br/>
-      <span style="font-size:14px;color:var(--muted)">建議嘗試取消周天勾選、降低希望等級，或放寬「實戰命中必滿 100%」，再重新執行尋優。</span>
+      <span style="font-size:15px;color:var(--muted)">建議嘗試取消周天勾選、降低希望等級，或放寬「實戰命中必滿 100%」，再重新執行尋優。</span>
     </div>`;
     return;
   }
@@ -2619,14 +2653,14 @@ function runAutoOptimizer() {
       <div class="rank-card ${idx === 0 ? 'rank-1' : ''}">
         <div class="rank-header">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="badge ${idx === 0 ? 'gold-badge' : ''}" style="font-size:14px">#${idx + 1} ${idx === 0 ? '最佳推薦' : '備選方案'}</span>
-            <strong style="font-size:17px;color:#f8fafc">K13：${(item.baseK13 || baseK13).toFixed(1)} ➔ ${item.effK13.toFixed(1)}</strong>
-            <span class="${item.gainPct >= 0 ? 'pos' : 'neg'}" style="font-size:16px">(${fmtDelta(k13Delta, 1)}，${fmtSignedPct(item.gainPct)})</span>
+            <span class="badge ${idx === 0 ? 'gold-badge' : ''}" style="font-size:15px">#${idx + 1} ${idx === 0 ? '最佳推薦' : '備選方案'}</span>
+            <strong style="font-size:18px;color:#f8fafc">K13：${(item.baseK13 || baseK13).toFixed(1)} ➔ ${item.effK13.toFixed(1)}</strong>
+            <span class="${item.gainPct >= 0 ? 'pos' : 'neg'}" style="font-size:17px">(${fmtDelta(k13Delta, 1)}，${fmtSignedPct(item.gainPct)})</span>
           </div>
           <button class="sm ${idx === 0 ? 'primary' : ''}" onclick="applyOptimizerResult(${idx})">套用此方案</button>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--muted);margin-bottom:6px">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:15px;color:var(--muted);margin-bottom:6px">
           <span>周天：<strong style="color:var(--gold)">${ztTags}</strong>${item.ngCombo.zt.allocation ? `（逢虛分配 ${formatAlloc(item.ngCombo.zt.allocation)}）` : ''}</span>
           <span>實戰命中：<strong style="color:${item.sim.K11>=0.9999?'var(--green)':'var(--gold)'}">${fmtPct(item.sim.K11)}</strong></span>
           <span>實戰會心：<strong style="color:#f8fafc">${fmtPct(item.sim.K10)}</strong></span>
@@ -2662,7 +2696,7 @@ function runAutoOptimizer() {
           </div>
         </div>
 
-        <div style="font-size:14px;margin-top:6px">
+        <div style="font-size:15px;margin-top:6px">
           <span style="color:var(--muted)">推薦佩戴 6 顆內功（綠框為新換入）：</span>
           <div class="pill-list">
             ${item.ngCombo.six.map(ng => {
@@ -2707,7 +2741,7 @@ function applyOptimizerResult(idx) {
   if (resWrap) {
     resWrap.innerHTML = `<div style="padding:16px;background:rgba(52,211,153,0.1);border:1px solid var(--green);border-radius:8px;color:#d1fae5">
       <strong>✅ 已成功套用第 #${idx + 1} 名推薦方案！</strong><br/>
-      <span style="font-size:14px;color:var(--muted)">你的站街面板、身上 12 件裝備與已佩戴 6 顆內功已同步更新為新基準；若要繼續測試其他候補，可重新點擊「開始自動尋優」。</span>
+      <span style="font-size:15px;color:var(--muted)">你的站街面板、身上 12 件裝備與已佩戴 6 顆內功已同步更新為新基準；若要繼續測試其他候補，可重新點擊「開始自動尋優」。</span>
     </div>`;
   }
   showToast(`已套用第 #${idx + 1} 名推薦方案並同步更新基準面板！`);
@@ -2783,38 +2817,33 @@ function clearMultiStats() {
 function renderTraitYieldTables() {
   const bigEl = document.getElementById('bigTraitYieldTable');
   const smallEl = document.getElementById('smallTraitYieldTable');
-  const defEl = document.getElementById('defTraitYieldTable');
-  if (!bigEl || !smallEl || !defEl) return;
+  if (!bigEl || !smallEl) return;
   const neutral = { ...S, C33:'無', C34:'無', FLEX1:'無', FLEX2:'無', C35:'無', B36:'無', C36:'無', B37:'無', C37:'無', B38:'鐵臂' };
   const baseK = Math.max(calcEngine(neutral, { _fast:true }).K13, 1);
   const yieldOf = (patch, ov) => calcEngine({ ...neutral, ...patch }, { _fast:true, ...(ov||{}) }).K13 / baseK - 1;
   const curSmalls = ['C35','B36','C36','B37','C37', ...(S.C34==='無'?['FLEX1','FLEX2']:[])].map(k=>S[k]);
-  const mark = (name, cur) => `${name}${SEASON_TRAITS.includes(name)?'（賽季）':''}${cur?' ✓目前':''}`;
   const renderRows = (title, rows) => {
-    const maxV = Math.max(...rows.map(x=>Math.max(x.v,0.001)), 0.01);
-    return `<thead><tr><th>${title}</th><th style="text-align:right">等效收益</th></tr></thead><tbody>${rows.map(x=>`<tr>
-      <td class="left">${x.label}${x.note?`<div style="font-size:13px;color:var(--muted)">${x.note}</div>`:''}</td>
-      <td><div class="bar-wrap"><span class="${x.v>=0?'pos':'neg'}">${fmtPct(x.v)}</span><div class="bar-bg"><div class="bar-fill" style="width:${Math.min(Math.max((x.v/maxV)*100,0),100)}%"></div></div></div></td>
-    </tr>`).join('')}</tbody>`;
+    const maxV = Math.max(...rows.map(x=>Math.max(Math.abs(x.v),0.001)), 0.01);
+    return `<div class="trait-card-head"><span class="t">${title}</span><span class="h">等效收益</span></div>` + rows.map((x,i)=>`
+    <div class="trait-row${x.cur?' cur':''}${Math.abs(x.v)<0.00005?' zero':''}${i===0&&x.v>0?' top1':''}">
+      <span class="trait-rank-no">${i+1}</span>
+      <span class="trait-name">${x.label}${x.season?'<span class="trait-badge season">賽季</span>':''}${x.cur?'<span class="trait-badge cur">✓目前</span>':''}${x.note?`<div class="trait-note">${x.note}</div>`:''}</span>
+      <span class="trait-val ${x.v>=0?'pos':'neg'}">${fmtPct(x.v)}</span>
+      <span class="trait-bar${x.v<0?' neg':''}"><div style="width:${Math.min(Math.abs(x.v)/maxV*100,100).toFixed(1)}%"></div></span>
+    </div>`).join('');
   };
   const bigRows = BIG_TRAITS.map((n,i)=>({
-    label: mark(BIG_TRAIT_LABELS[i], S.C33===n || S.C34===n),
+    label: BIG_TRAIT_LABELS[i], cur: S.C33===n || S.C34===n, season:false,
     note: n===S.B8 ? '本職業大特質自動生效，潛學選它不疊加' : '',
     v: yieldOf({ C33:n })
   })).sort((a,b)=>b.v-a.v);
   const smallRows = getSmallTraitOpts(S.B8).filter(n=>n!=='無').map(n=>({
-    label: mark(n, curSmalls.includes(n)),
-    note: n==='奇想天開' ? `首克+${S.C56==='宅宅門'?'3':'2'}%，面板已含勿重複` : '',
-    v: n==='奇想天開' ? yieldOf({}, { dKzp: S.C56==='宅宅門'?0.03:0.02 }) : yieldOf({ C35:n })
-  })).sort((a,b)=>b.v-a.v);
-  const defRows = DEFENSE_TRAITS.map(n=>({
-    label: mark(n, S.B38===n),
+    label: n, cur: curSmalls.includes(n), season: SEASON_TRAITS.includes(n),
     note: '',
-    v: yieldOf({ B38:n })
+    v: n==='奇想天開' ? yieldOf({}, { dKzp: S.C56==='宅宅門'?0.03:0.02 }) : yieldOf({ C35:n })
   })).sort((a,b)=>b.v-a.v);
   bigEl.innerHTML = renderRows('大特質（潛學）', bigRows);
   smallEl.innerHTML = renderRows(`小特質（${S.B8}可選）`, smallRows);
-  defEl.innerHTML = renderRows('防禦特質（防禦格）', defRows);
 }
 
 function recalc() {
