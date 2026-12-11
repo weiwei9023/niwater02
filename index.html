@@ -495,7 +495,7 @@
 <div class="tabs">
   <button class="tab-btn active" onclick="switchTab('tab1', this)">1. 我的底子與倉庫</button>
   <button class="tab-btn" onclick="switchTab('tab2', this)">2. 背包一鍵尋優（最佳推薦）</button>
-  <button class="tab-btn" onclick="switchTab('tab3', this)">3. 收益分析與極限曲線</button>
+  <button class="tab-btn" onclick="switchTab('tab3', this)">3. 收益分析一覽</button>
 </div>
 
 <!-- 分頁 1：我的底子與倉庫 -->
@@ -546,13 +546,6 @@
         <div class="form-grid" id="customBossInputs"></div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2>團隊增益與光環</h2>
-          <span class="badge" id="buffStatusBadge">目前：關閉（單人木樁）</span>
-        </div>
-        <div id="buffInputsContainer"></div>
-      </div>
     </div>
   </div>
 
@@ -655,38 +648,8 @@
   </div>
 </div>
 
-<!-- 分頁 3：收益分析與極限曲線 -->
+<!-- 分頁 3：收益分析一覽 -->
 <div id="tab3" class="tab-pane">
-  <div class="grid-equal">
-    <div class="card">
-      <div class="card-head">
-        <h2>全屬性「等效詞條」邊際收益曲線 (-10 ~ +24 詞條)</h2>
-      </div>
-      <div id="marginalSvgWrap"></div>
-      <div id="marginalHoverInfo" style="margin-top:6px;min-height:20px;color:var(--muted)">移動滑鼠至曲線上查看各詞條即時收益</div>
-      <h3>當前面板堆疊優先級排行</h3>
-      <table id="statPriorityTable"></table>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2>單一屬性「極限曲線」深度檢視</h2>
-        <select id="curveStatSelect" onchange="renderCurveTab()" style="width:130px">
-          <option value="C14">攻擊</option>
-          <option value="C19">元素攻擊</option>
-          <option value="C18">破防</option>
-          <option value="C20" selected>忽視抗性</option>
-          <option value="C21">命中</option>
-          <option value="C22">會心</option>
-          <option value="C15">首領/建築克制</option>
-        </select>
-      </div>
-      <div id="limitSvgWrap"></div>
-      <div id="limitHoverInfo" style="margin-top:6px;min-height:20px;color:var(--muted)">實線：相較0點累計總傷提升（左軸）｜ 虛線：每+100點邊際提升（右軸）</div>
-      <div id="limitSummaryBox" style="margin-top:8px"></div>
-    </div>
-  </div>
-
   <div class="grid-equal">
     <div class="card">
       <div class="card-head">
@@ -797,6 +760,31 @@ const SUBSTAT_OPTS = [
   '元素-謫仙島', '元素-潮生宮', '破防', '根骨', '耐力'
 ];
 
+// 內功詞條的「元素-xxx」只保留目前職業自己的流派元素，
+// 例如選滄瀾時只會出現「元素-潮生宮」，不會出現其他流派的元素詞條。
+function getCurrentClassInfo() {
+  return CLASS_INFO[(typeof S !== 'undefined' && S.B8) || '滄瀾'] || CLASS_INFO['滄瀾'];
+}
+function getSubstatOpts() {
+  const elem = getCurrentClassInfo().elem;
+  return SUBSTAT_OPTS.filter(o => !o.startsWith('元素-') || o === elem);
+}
+// 切換職業或載入舊存檔時，把倉庫裡其他流派的「元素-xxx」
+// 自動換成目前職業的元素詞條（數值保留），避免選項消失或計算不到。
+function normalizeWarehouseElemStats() {
+  if (typeof S === 'undefined' || !Array.isArray(S.warehouse)) return;
+  const elem = getCurrentClassInfo().elem;
+  for (const ng of S.warehouse) {
+    if (!Array.isArray(ng.stats)) continue;
+    for (const pair of ng.stats) {
+      if (Array.isArray(pair) && typeof pair[0] === 'string'
+          && pair[0].startsWith('元素-') && pair[0] !== elem) {
+        pair[0] = elem;
+      }
+    }
+  }
+}
+
 const EQUIP_SLOTS = [
   { key: 'weapon', label: '武器', opts: ['141百煉', '139百煉', '獨珍武器'] },
   { key: 'helm',   label: '頭盔', opts: ['141百煉', '139百煉', '137百煉', '殷萬敵·斷義天殘盔·一三九·氣海/力量', '藍無意·風月盡歡顏·一三七', '藍無意·風月盡歡顏·紫'] },
@@ -805,11 +793,11 @@ const EQUIP_SLOTS = [
   { key: 'glove',  label: '手套', opts: ['141百煉', '139百煉', '137百煉', '鬼尊·懸絲馭傀手·一三七', '鬼尊·懸絲馭傀手·紫', '化鯨·鯨襲噬淵手·一三七', '化鯨·鯨襲噬淵手·紫'] },
   { key: 'belt',   label: '腰帶', opts: ['141百煉', '139百煉', '137百煉', '赤虎蛟·逆鱗虯骨帶·一三五', '聖巫·蒙塵舊滌·英雄'] },
   { key: 'boots',  label: '鞋子', opts: ['141百煉', '139百煉', '137百煉', '李白·破霧行雲履·英雄'] },
-  { key: 'neck',   label: '項鍊', opts: ['141百煉', '139百煉', '137百煉', '幻海蜃·定潮安瀾鏈'] },
+  { key: 'neck',   label: '項鍊', opts: ['141百煉', '139百煉', '137百煉', '賈寶玉·通靈寶玉·木石盟·一三七', '幻海蜃·定潮安瀾鏈'] },
   { key: 'brace1', label: '手鐲1', opts: ['141百煉', '139百煉', '137百煉', '無寂·陰陽惑心傘·一四一·身法', '無寂·陰陽惑心傘·一四一·幸運', '天后·海晏定瀾珠', '千弈·連橫同契珞', '王熙鳳·風月寶鑒·一三七', '林黛玉·絳珠仙草·木石盟·一三七'] },
   { key: 'brace2', label: '手鐲2', opts: ['141百煉', '139百煉', '137百煉', '朱顏·卻火神翎·一四一·身法', '朱顏·卻火神翎·一四一·幸運', '流年·碧葉同心玨', '王熙鳳·風月寶鑒·一三七', '林黛玉·絳珠仙草·木石盟·一三七'] },
   { key: 'ring1',  label: '戒指1', opts: ['141百煉', '139百煉', '137百煉', 'PVE橙戒·一四一', 'PVP橙戒·一四一', '雲皎·蜃影鳴環·一三九', '浮墨·千帆無恨戒', '無常·亦有道', '金鱗·龍睛石戒'] },
-  { key: 'ring2',  label: '戒指2', opts: ['141百煉', '139百煉', '137百煉', '巫雅·璃海幽珠·一四一·身法', '巫雅·璃海幽珠·一四一·幸運', '賈寶玉·通靈寶玉·木石盟·一三七', '雲皎·蜃影鳴環·一三九', '浮墨·千帆無恨戒', '無常·亦有道'] }
+  { key: 'ring2',  label: '戒指2', opts: ['141百煉', '139百煉', '137百煉', '巫雅·璃海幽珠·一四一·身法', '巫雅·璃海幽珠·一四一·幸運', '雲皎·蜃影鳴環·一三九', '浮墨·千帆無恨戒', '無常·亦有道'] }
 ];
 
 // 3.1.1 百煉裝備基礎屬性表（V4.1.0.4 精準校準）
@@ -1025,7 +1013,6 @@ function switchTab(id, btn) {
   if (pane) pane.classList.add('active');
   if (btn) btn.classList.add('active');
   if (id === 'tab2') renderOptimizerTab();
-  if (id === 'tab3') renderCurveTab();
 }
 
 function safeNum(v, def = 0) {
@@ -1228,7 +1215,7 @@ function calcEngine(st, ov = {}) {
 
   const Y23 = AD23 * (st.G29 === '攜' ? (46 + C57)/3 : 0) + AM37*(26 + 1.5*C57) + AK27*0.08*AD8;
   const Y25 = AD23*(AD34*500 + AD32 + 2*AD40*safeNum(st.G33)*((C25*0.1+20) + AK40*(C27*0.1+20)) + AD53*safeNum(st.G35) + AD48*(32*C57-454)*2/5*1.1 + (st.G43==='有'?1000:0))
-            + AK27*0.08*AB8 + AB24*AL2*AD25 + (AI48 ? (600+200*AI48)*2/3 : 0) + AD39 + C54*2;
+            + AK27*0.08*AB8 + AD23*AB24*AL2*AD25 + (AI48 ? (600+200*AI48)*2/3 : 0) + AD23*AD39 + C54*2; // AD39/同心屬團隊增益，須受總開關 AD23 控制（區塊已移除、固定關閉）
 
   const K8 = AG8 / Math.max(AG8 + Math.max(AB8 - C18 - Y25, 0), 1) - 0.1;
   const K9 = AH8 / Math.max(AH8 + Math.max(AD8 - C20 - Y23, 0), 1);
@@ -1245,9 +1232,9 @@ function calcEngine(st, ov = {}) {
   const Y19 = AG24*0.12 + AM40*C84*G55*AK48*0.12;
   const Y20 = AI39 + 0.04*AK24 + AG35*0.04 + 0.03*AM33 + 0.03*AK55 + AK49*0.04;
   const Y21 = AK28*0.08 + AB40 + AG40 + AB29 + 0.04*AK56 + 0.08*AM42;
-  const Y22 = AD23*(AD33 + AD40*safeNum(st.G33)*0.83*(AK37+1)*(C26*0.1+20)) + 120*((AI45===0?1:0)-1) + (AM49===2?200:0) + AM39*120 + AB24*AL3*AD25 + C55;
+  const Y22 = AD23*(AD33 + AD40*safeNum(st.G33)*0.83*(AK37+1)*(C26*0.1+20)) + 120*((AI45===0?1:0)-1) + (AM49===2?200:0) + AM39*120 + AD23*AB24*AL3*AD25 + C55;
   const Y24 = AD23*(137*AD52 + 800*AD47*12/60 + AD44 + AD40*safeNum(st.G33)*((1.6+AK38*0.6)*(C26*0.1+20) + AK42*(0.1*C28+20)) + AD51 + AD35*(160+C57))
-            + 160*((AI45===0?1:0)-1) + AM53 + AM47*(st.C48==='淩雲'?1:0) + AB24*AL4*AD25 + AG30*1800*C86 + (AM50>0?350:0) + AM54 + C53 + C54*AK42;
+            + 160*((AI45===0?1:0)-1) + AM53 + AM47*(st.C48==='淩雲'?1:0) + AD23*AB24*AL4*AD25 + AG30*1800*C86 + (AM50>0?350:0) + AM54 + C53 + C54*AK42;
 
   const Y5  = Y6 + AD23*(safeNum(st.G15) + AK44*(0.05 + 0.01*(st.C56==='相思門'?1:0)) + 0.02*AD48*2/5 + AD54) + 0.02*AB56 + 0.06*AK26 + AB51*0.02 + 0.03*AB55 + 0.01*AM41;
   const Y15 = 1 + 0.02*AB56 + 0.06*AK26 + AD23*AD46*0.28*13/50 + AD23*AD48*0.02*2/5 + 0.03*AB55 + 0.02*AB51 + 0.01*AM41;
@@ -1265,7 +1252,7 @@ function calcEngine(st, ov = {}) {
             + AD23*(AD33 === 10+C57*5 ? (20+C57)*18/24 : 0)
             + AM34*(15+5*C57)*18/24 + AM35 + AB39 + AB26*1200*AG27 + AM38*(C57*5+80) + 1000*AG38 + (AI48?(600+200*AI48)*2/3:0) + C52 + C54*14/3 + AK41*1.65*C54;
   const Y27 = AD23*(AD46*87*13/50 + AD45 + AD36 + AD34*250 + safeNum(st.G17)*AB23 + AD48*(13*C57-190)*2/5*1.1 + AD37*(200+C57) + AD38*360 + AD56)
-            + AD23*AD40*safeNum(st.G33)*1.07*(C26*0.1+20)*AK36 + AM37*(176+8*C57) + AB25*750*AG27 + AI45*480 + AM47 + AB24*AL5*AD25 + 640*AG38 + 500*AI50 + AI51;
+            + AD23*AD40*safeNum(st.G33)*1.07*(C26*0.1+20)*AK36 + AM37*(176+8*C57) + AB25*750*AG27 + AI45*480 + AM47 + AD23*AB24*AL5*AD25 + 640*AG38 + 500*AI50 + AI51;
 
   const dAtk = safeNum(ov.dAtk), dKz = safeNum(ov.dKz), dPf = safeNum(ov.dPf), dEl = safeNum(ov.dEl), dHs = safeNum(ov.dHs);
   const dCrit = safeNum(ov.dCrit), dHit = safeNum(ov.dHit), dKzp = safeNum(ov.dKzp), dHsDmg = safeNum(ov.dHsDmg);
@@ -1286,7 +1273,7 @@ function calcEngine(st, ov = {}) {
   const overflowHit = Math.max(totalHit - reqHit, 0);
 
   const haiyanCnt = ov.haiyanCnt !== undefined ? ov.haiyanCnt : (st.C61 === '有' ? 1 : 0);
-  const haiyanConv = haiyanCnt > 0 ? Math.min(overflowHit, 666 * haiyanCnt) * 1.2 : 0;
+  const haiyanConv = haiyanCnt > 0 ? Math.min(overflowHit, 666 * haiyanCnt) * 1 : 0;
 
   const totalCrit = (C22 / (1 + 0.06 * AK30) + effY24) * Y14 + haiyanConv;
   const critDiff = totalCrit - AE8;
@@ -1334,7 +1321,7 @@ function calcEngine(st, ov = {}) {
     const hDiff = tHit - AF8;
     const hr = Math.min(Math.max(0.95 + 1.43 * hDiff / Math.max(hDiff + AI8, 1), 0), 1);
     const ovHit = Math.max(tHit - reqHit, 0);
-    const hConv = haiyanCnt > 0 ? Math.min(ovHit, 666 * haiyanCnt) * 1.2 : 0;
+    const hConv = haiyanCnt > 0 ? Math.min(ovHit, 666 * haiyanCnt) * 1 : 0;
 
     const tCrit = ((C22 + dC) / (1 + 0.06 * AK30) + Y24) * Y14 + hConv;
     const cDiff = tCrit - AE8;
@@ -1678,6 +1665,12 @@ function calcSixNgStats(ngItems, st, ctx) {
 
 // ==================== 頁面渲染與互動 ====================
 function renderAll() {
+  S.E8 = '關'; // 團隊增益區塊已移除，固定為單人木樁，避免舊存檔暗中生效
+  if (S.curEquip && S.curEquip.ring2 === '賈寶玉·通靈寶玉·木石盟·一三七') {
+    S.curEquip.neck = '賈寶玉·通靈寶玉·木石盟·一三七';
+    S.curEquip.ring2 = '139百煉';
+  }
+  normalizeWarehouseElemStats();
   syncEquippedFromWarehouse();
   const clsInfo = CLASS_INFO[S.B8] || CLASS_INFO['滄瀾'];
   const topDefs = [
@@ -1765,74 +1758,6 @@ function renderAll() {
   `).join('');
   buildGroups.forEach((grp, idx) => renderFormGrid(`buildGrp_${idx}`, grp.items));
 
-  const buffGroups = [
-    {
-      title: '總開關與團隊光環',
-      items: [
-        { k:'E8', l:'團隊增益總開關', t:'select', opts:['關','開'] },
-        { k:'G11', l:'榮譽挑戰', t:'select', opts:['是','否'] },
-        { k:'G12', l:'BOSS弱點元素', t:'select', opts:['是','否'] },
-        { k:'G13', l:'悍甲登峰(鐵)', t:'select', opts:[0, 0.08], labels:['0%','8%'] },
-        { k:'G14', l:'齊心一力', t:'select', opts:[0, 0.06, 0.10], labels:['0%','6%','10%'] },
-        { k:'G15', l:'鬥志昂揚(芽)', t:'select', opts:[0, 0.05, 0.10], labels:['0%','5%','10%'] },
-        { k:'G16', l:'士氣·首克', t:'num' },
-        { k:'G17', l:'士氣·元素攻', t:'num' },
-        { k:'G48', l:'士氣等級', t:'select', opts:['0級','1級','2級','3級','4級','5級','6級','7級','8級','9級','10級'] },
-        { k:'G18', l:'捍海門', t:'select', opts:['無','普通','靈韻'] },
-        { k:'G19', l:'望驚川', t:'select', opts:['無','普通','靈韻'] },
-        { k:'G23', l:'靈犀', t:'select', opts:['無','普通','靈韻'] }
-      ]
-    },
-    {
-      title: '隊友職業與大特質輔助',
-      items: [
-        { k:'G20', l:'碧血旗(血河)', t:'select', opts:['無','悟','攜'] },
-        { k:'G21', l:'鱗甲(滄瀾)', t:'select', opts:['無','悟','攜'] },
-        { k:'G24', l:'逐星陣(龍吟)', t:'select', opts:['無','悟','攜'] },
-        { k:'G25', l:'九宮八卦(玄機)', t:'select', opts:['無','悟','攜'] },
-        { k:'G26', l:'引靈陣(九靈)', t:'select', opts:['無','悟','攜'] },
-        { k:'G27', l:'清泉(潮光)', t:'select', opts:['無','悟','攜','靈佑','碧海靈佑'] },
-        { k:'G28', l:'入夢之光(碎夢)', t:'select', opts:['無','悟','攜'] },
-        { k:'G29', l:'廣陵散(神相)', t:'select', opts:['無','悟','攜'] }
-      ]
-    },
-    {
-      title: '輔助群俠 / 絕技 / 裝備光環',
-      items: [
-        { k:'G30', l:'清風·華筵', t:'select', opts:['無','有'] },
-        { k:'G31', l:'輔助群俠', t:'select', opts:['無','芳心妙愈','鳳成天錦','逐律流華'] },
-        { k:'G32', l:'水周天', t:'select', opts:['無','有'] },
-        { k:'G33', l:'水周天覆蓋率', t:'num', step:0.05 },
-        { k:'G34', l:'澄影碧霄', t:'select', opts:['無','紅','紫','橙'] },
-        { k:'G35', l:'澄影碧霄覆蓋率', t:'num', step:0.05 },
-        { k:'G36', l:'輔助絕技', t:'select', opts:['長歌獻君','星火滿天','花縈淩波','無'] },
-        { k:'G37', l:'木憐青·青蕊佩羽', t:'select', opts:['無','普通','英雄'] },
-        { k:'G38', l:'幻海蜃·定潮安瀾鏈', t:'select', opts:['無','有'] },
-        { k:'G39', l:'碧雲問笛', t:'select', opts:['化境及以上','無'] },
-        { k:'G40', l:'碧雲問笛覆蓋率', t:'num', step:0.01 },
-        { k:'G41', l:'幽燭侍者·禱語戒', t:'select', opts:['無','有'] },
-        { k:'G42', l:'心眼(隊友)', t:'select', opts:['無','有'] },
-        { k:'G43', l:'開山拳·戰天下', t:'select', opts:['無','有'] },
-        { k:'G44', l:'倚嶽擎虹', t:'select', opts:['無','紅','紫','橙'] },
-        { k:'G46', l:'化麟·狂瀾', t:'select', opts:['無','有'] },
-        { k:'G47', l:'化麟覆蓋率', t:'num', step:0.01 }
-      ]
-    },
-    {
-      title: '同心人數配置',
-      items: [
-        { k:'G49', l:'同心·龍吟', t:'select', opts:['1個','2個','3個','4+'] },
-        { k:'G50', l:'同心·玄機', t:'select', opts:['1個','2個','3個','4+'] },
-        { k:'G51', l:'同心·碎夢', t:'select', opts:['1個','2個','3個','4+'] },
-        { k:'G52', l:'同心·神相', t:'select', opts:['1個','2個','3個','4+'] }
-      ]
-    }
-  ];
-  document.getElementById('buffInputsContainer').innerHTML = buffGroups.map((grp, gIdx) => `
-    <h3 style="margin-top:${gIdx===0?'2px':'12px'}">${grp.title}</h3>
-    <div class="form-grid ${gIdx > 0 ? 'buff-group-body' : ''}" id="buffGrp_${gIdx}"></div>
-  `).join('');
-  buffGroups.forEach((grp, gIdx) => renderFormGrid(`buffGrp_${gIdx}`, grp.items));
 
   renderFormGrid('advInputs', [
     { k:'G55', l:'流派技能占比 (%)', t:'num', step:0.1 },
@@ -1913,6 +1838,8 @@ function onCurEquipChange(slotKey, val) {
 function renderWarehouseCard() {
   const wrap = document.getElementById('warehouseList');
   if (!wrap) return;
+  normalizeWarehouseElemStats();
+  const substatOpts = getSubstatOpts();
   const eqCount = S.warehouse.filter(x => x.equipped).length;
   const badge = document.getElementById('whEquippedCountBadge');
   if (badge) {
@@ -1952,7 +1879,7 @@ function renderWarehouseCard() {
           const pair = (ng.stats && ng.stats[sIdx]) || ['無', 0];
           return `<div class="wh-sub-cell">
             <select onchange="S.warehouse[${idx}].stats[${sIdx}][0]=this.value;saveState()">
-              ${SUBSTAT_OPTS.map(o => `<option ${pair[0]===o?'selected':''}>${o}</option>`).join('')}
+              ${substatOpts.map(o => `<option ${pair[0]===o?'selected':''}>${o}</option>`).join('')}
             </select>
             <input type="number" value="${pair[1]}" oninput="S.warehouse[${idx}].stats[${sIdx}][1]=+this.value||0;saveState()">
           </div>`;
@@ -2445,6 +2372,9 @@ function onFieldChange(k, val, type) {
       S.C82 = S.B8 === '血河' ? 100 : 43;
       S.G56 = S.B8 === '神相' ? +(S.G55 * info.cov).toFixed(2) : 40;
     }
+    // 職業切換後，內功倉庫的元素詞條選項與既有詞條一起同步
+    normalizeWarehouseElemStats();
+    renderWarehouseCard();
   }
   if (k === 'B11' && BOSS_PRESETS[S.B11]) {
     const p = BOSS_PRESETS[S.B11];
@@ -2495,13 +2425,6 @@ function recalc() {
   const eqSetBadge = document.getElementById('equipSetBadge');
   if (eqSetBadge) eqSetBadge.textContent = `防具 ${curProf.set4}4件+${curProf.set2}2件 ｜ 首飾 ${curProf.acc2}2件`;
 
-  const buffActive = S.E8 === '開';
-  const buffBadge = document.getElementById('buffStatusBadge');
-  if (buffBadge) {
-    buffBadge.textContent = buffActive ? '目前：已啟用團隊增益' : '目前：關閉（單人木樁）';
-    buffBadge.style.color = buffActive ? 'var(--green)' : 'var(--muted)';
-  }
-  document.querySelectorAll('.buff-group-body').forEach(el => el.classList.toggle('buff-disabled', !buffActive));
 
   const hitLack = Math.max(Math.round(r.K14 - r.C21), 0);
   const hitHint = hitLack > 0 ? `<div class="hint warn">還差 ${hitLack} 命中滿100%</div>` : `<div class="hint ok">已滿100%實戰命中</div>`;
@@ -2631,176 +2554,6 @@ function recalc() {
       <tr><td>總基礎池 (Y32)</td><td>${r.Y32.toFixed(1)}</td><td>總技強% (Y34)</td><td>${fmtPct(r.Y34)}</td></tr>
     </tbody>
   `;
-  renderCurveTab();
-}
-
-// ==================== 分頁 3 曲線繪製 ====================
-const CURVE_META = [
-  { key:'C14', name:'攻擊', unit:498, color:'#38bdf8', maxVal:90000 },
-  { key:'C19', name:'元素攻擊', unit:297, color:'#a78bfa', maxVal:45000 },
-  { key:'C18', name:'破防', unit:738, color:'#fb923c', maxVal:75000 },
-  { key:'C20', name:'忽視抗性', unit:211, color:'#34d399', maxVal:20000 },
-  { key:'C21', name:'命中', unit:211, color:'#fbbf24', maxVal:30000 },
-  { key:'C22', name:'會心', unit:252, color:'#f472b6', maxVal:40000 },
-  { key:'C15', name:'首領/建築克制', unit:368, color:'#60a5fa', maxVal:90000 }
-];
-
-function renderCurveTab() {
-  const wrapM = document.getElementById('marginalSvgWrap');
-  const wrapL = document.getElementById('limitSvgWrap');
-  if (!wrapM || !wrapL) return;
-
-  const baseRes = calcEngine(S, { _fast: true });
-  const fullRes = calcEngine(S);
-  const baseK13 = Math.max(baseRes.K13, 1);
-
-  const steps = [];
-  for (let s = -10; s <= 24; s += 1) steps.push(s);
-
-  const seriesData = CURVE_META.map(m => {
-    const curVal = safeNum(S[m.key]);
-    const pts = steps.map(s => {
-      const v0 = Math.max(curVal + s * m.unit, 0);
-      const k0 = calcEngine({ ...S, [m.key]: v0 }, { _fast: true }).K13;
-      const k1 = calcEngine({ ...S, [m.key]: v0 + m.unit }, { _fast: true }).K13;
-      const marginal = k0 > 0 ? (k1 / k0 - 1) * 100 : 0;
-      return { s, v0, marginal: isFinite(marginal) ? marginal : 0 };
-    });
-    const curPt = pts.find(p => p.s === 0);
-    return { ...m, curVal, pts, curMarginal: curPt ? curPt.marginal : 0 };
-  });
-
-  const maxY1 = Math.max(...seriesData.flatMap(d => d.pts.map(p => p.marginal)), 1.5) * 1.1;
-  const W = 740, H = 300, padL = 48, padR = 20, padT = 20, padB = 34;
-  const plotW = W - padL - padR, plotH = H - padT - padB;
-  const xPos1 = s => padL + ((s + 10) / 34) * plotW;
-  const yPos1 = y => padT + plotH - (Math.min(Math.max(y, 0), maxY1) / maxY1) * plotH;
-
-  let grid1 = '';
-  for (let i = 0; i <= 4; i++) {
-    const yVal = (maxY1 / 4) * i;
-    const yy = yPos1(yVal);
-    grid1 += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="#2d3b52" stroke-dasharray="3,3"/>
-              <text x="${padL - 6}" y="${yy + 4}" fill="#94a3b8" font-size="10" text-anchor="end">${yVal.toFixed(2)}%</text>`;
-  }
-  [-10, -5, 0, 5, 10, 15, 20].forEach(s => {
-    const xx = xPos1(s);
-    grid1 += `<line x1="${xx}" y1="${padT}" x2="${xx}" y2="${H - padB}" stroke="${s===0?'#fbbf24':'#1e293b'}" stroke-width="${s===0?1.5:1}" stroke-dasharray="${s===0?'4,3':'none'}"/>
-              <text x="${xx}" y="${H - 12}" fill="${s===0?'#fbbf24':'#94a3b8'}" font-size="10" text-anchor="middle">${s===0?'當前(0)':(s>0?'+'+s:s)}</text>`;
-  });
-
-  const lines1 = seriesData.map(d => `<polyline fill="none" stroke="${d.color}" stroke-width="2" points="${d.pts.map(p => `${xPos1(p.s).toFixed(1)},${yPos1(p.marginal).toFixed(1)}`).join(' ')}"/>`).join('');
-  window._curveSeries1 = seriesData;
-  wrapM.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:6px;font-size:11.5px">
-    ${seriesData.map(d => `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${d.color};display:inline-block"></i>${d.name} (${d.unit}/詞條)</span>`).join('')}
-  </div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0f172a;border:1px solid var(--border);border-radius:8px;cursor:crosshair" onmousemove="onHoverMarginal(event, this)">
-    ${grid1}${lines1}<line id="mCross" x1="-10" y1="${padT}" x2="-10" y2="${H - padB}" stroke="#f8fafc" stroke-width="1" stroke-dasharray="2,2" opacity="0"/>
-  </svg>`;
-
-  const sortedPrio = [...seriesData].sort((a, b) => b.curMarginal - a.curMarginal);
-  document.getElementById('statPriorityTable').innerHTML = `
-    <thead><tr><th>優先級</th><th>屬性名稱</th><th>當前站街</th><th>1詞條當量</th><th>當前每詞條提升</th><th>極限/轉折狀態</th></tr></thead>
-    <tbody>${sortedPrio.map((d, idx) => {
-      let note = '平穩遞減區';
-      if (d.key === 'C20') note = Math.round(fullRes.K15 - d.curVal) > 0 ? `距滿穿透還差 ${Math.round(fullRes.K15 - d.curVal)}` : '已達滿穿透上限 (0%收益)';
-      else if (d.key === 'C21') note = Math.round(fullRes.K14 - d.curVal) > 0 ? `距滿命中還差 ${Math.round(fullRes.K14 - d.curVal)}` : (fullRes.AB35 === 1 ? '已滿命中（弈策轉化中）' : '已滿命中上限');
-      else if (d.key === 'C22') note = fullRes.AB35 === 1 ? '已達弈策雙軌轉化區' : '未達上限';
-      return `<tr>
-        <td class="${idx===0?'gold':''}">#${idx + 1}</td>
-        <td class="left" style="color:${d.color};font-weight:600">${d.name}</td>
-        <td>${Math.round(d.curVal)}</td><td>+${d.unit}</td>
-        <td class="${d.curMarginal > 0.001 ? 'pos' : 'neg'}">+${d.curMarginal.toFixed(3)}%</td>
-        <td class="left" style="font-size:11px;color:var(--muted)">${note}</td>
-      </tr>`;
-    }).join('')}</tbody>
-  `;
-
-  const selKey = document.getElementById('curveStatSelect').value || 'C20';
-  const meta = CURVE_META.find(m => m.key === selKey) || CURVE_META[3];
-  const curVal2 = safeNum(S[selKey]);
-  const maxX2 = Math.max(meta.maxVal, Math.ceil((curVal2 * 1.35) / 1000) * 1000);
-  const zeroK13 = Math.max(calcEngine({ ...S, [selKey]: 0 }, { _fast: true }).K13, 1);
-
-  const pts2 = [];
-  for (let i = 0; i <= 50; i++) {
-    const v = (maxX2 / 50) * i;
-    const k = calcEngine({ ...S, [selKey]: v }, { _fast: true }).K13;
-    const kNext = calcEngine({ ...S, [selKey]: v + 100 }, { _fast: true }).K13;
-    pts2.push({ v, cumGain: Math.max((k / zeroK13 - 1) * 100, 0), per100: k > 0 ? Math.max((kNext / k - 1) * 100, 0) : 0 });
-  }
-
-  const maxCum = Math.max(...pts2.map(p => p.cumGain), 5) * 1.1;
-  const maxPer100 = Math.max(...pts2.map(p => p.per100), 0.2) * 1.15;
-  const padL2 = 48, padR2 = 48, plotW2 = W - padL2 - padR2;
-  const xPos2 = v => padL2 + (v / maxX2) * plotW2;
-  const yCum = y => padT + plotH - (Math.min(y, maxCum) / maxCum) * plotH;
-  const yPer = y => padT + plotH - (Math.min(y, maxPer100) / maxPer100) * plotH;
-
-  let grid2 = '';
-  for (let i = 0; i <= 4; i++) {
-    const yy = padT + (plotH / 4) * i;
-    grid2 += `<line x1="${padL2}" y1="${yy}" x2="${W - padR2}" y2="${yy}" stroke="#2d3b52" stroke-dasharray="3,3"/>
-              <text x="${padL2 - 6}" y="${yy + 4}" fill="${meta.color}" font-size="10" text-anchor="end">+${(maxCum * (1 - i / 4)).toFixed(1)}%</text>
-              <text x="${W - padR2 + 6}" y="${yy + 4}" fill="#94a3b8" font-size="10" text-anchor="start">${(maxPer100 * (1 - i / 4)).toFixed(2)}%</text>`;
-  }
-  for (let i = 0; i <= 5; i++) {
-    const vTick = (maxX2 / 5) * i;
-    grid2 += `<text x="${xPos2(vTick)}" y="${H - 12}" fill="#94a3b8" font-size="10" text-anchor="middle">${Math.round(vTick)}</text>`;
-  }
-
-  const curX = xPos2(Math.min(curVal2, maxX2));
-  let markers2 = `<line x1="${curX}" y1="${padT}" x2="${curX}" y2="${H - padB}" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="4,3"/>
-                  <text x="${curX}" y="${padT + 11}" fill="#fbbf24" font-size="10" text-anchor="middle">當前(${Math.round(curVal2)})</text>`;
-  const capVal = selKey === 'C20' ? fullRes.K15 : (selKey === 'C21' ? fullRes.K14 : null);
-  if (capVal && capVal > 0 && capVal < maxX2) {
-    const capX = xPos2(capVal);
-    markers2 += `<line x1="${capX}" y1="${padT}" x2="${capX}" y2="${H - padB}" stroke="#f87171" stroke-width="1.5" stroke-dasharray="3,3"/>
-                 <text x="${capX}" y="${padT + 23}" fill="#f87171" font-size="10" text-anchor="middle">${selKey==='C20'?'滿穿透':'滿命中'}(${Math.round(capVal)})</text>`;
-  }
-
-  window._curveSeries2 = { meta, pts2, maxX2, padL2, plotW2 };
-  wrapL.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0f172a;border:1px solid var(--border);border-radius:8px;cursor:crosshair" onmousemove="onHoverLimit(event, this)">
-    ${grid2}${markers2}
-    <polyline fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,4" points="${pts2.map(p => `${xPos2(p.v).toFixed(1)},${yPer(p.per100).toFixed(1)}`).join(' ')}"/>
-    <polyline fill="none" stroke="${meta.color}" stroke-width="2.4" points="${pts2.map(p => `${xPos2(p.v).toFixed(1)},${yCum(p.cumGain).toFixed(1)}`).join(' ')}"/>
-    <line id="lCross" x1="-10" y1="${padT}" x2="-10" y2="${H - padB}" stroke="#f8fafc" stroke-width="1" stroke-dasharray="2,2" opacity="0"/>
-  </svg>`;
-
-  document.getElementById('limitSummaryBox').innerHTML = `
-    <div class="form-row" style="border:1px solid var(--border)">
-      <label>目前 <strong style="color:${meta.color}">${meta.name} (${Math.round(curVal2)})</strong> 相較於 0 點已提供總傷害加成</label>
-      <span class="gold" style="font-size:14px">+${((baseK13 / zeroK13 - 1) * 100).toFixed(2)}%</span>
-    </div>`;
-}
-
-function onHoverMarginal(evt, svg) {
-  const rect = svg.getBoundingClientRect();
-  const relX = ((evt.clientX - rect.left) / rect.width) * 740;
-  const idx = Math.min(Math.max(Math.round(((relX - 48) / (740 - 68)) * 34), 0), 34);
-  const stepVal = idx - 10;
-  const cross = svg.querySelector('#mCross');
-  const cx = 48 + (idx / 34) * (740 - 68);
-  if (cross) { cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('opacity', '1'); }
-  const info = document.getElementById('marginalHoverInfo');
-  if (info && window._curveSeries1) {
-    info.innerHTML = `<div style="font-size:11.5px;line-height:1.5"><strong class="gold">[${stepVal >= 0 ? '+' + stepVal : stepVal} 詞條]</strong> ${window._curveSeries1.map(d => `<span style="color:${d.color}">${d.name}: <b>+${d.pts[idx].marginal.toFixed(3)}%</b></span>`).join(' ｜ ')}</div>`;
-  }
-}
-
-function onHoverLimit(evt, svg) {
-  if (!window._curveSeries2) return;
-  const { meta, pts2, maxX2, padL2, plotW2 } = window._curveSeries2;
-  const rect = svg.getBoundingClientRect();
-  const relX = ((evt.clientX - rect.left) / rect.width) * 740;
-  const idx = Math.min(Math.max(Math.round(((relX - padL2) / plotW2) * (pts2.length - 1)), 0), pts2.length - 1);
-  const p = pts2[idx];
-  const cross = svg.querySelector('#lCross');
-  const cx = padL2 + (p.v / maxX2) * plotW2;
-  if (cross) { cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('opacity', '1'); }
-  const info = document.getElementById('limitHoverInfo');
-  if (info) {
-    info.innerHTML = `<div style="font-size:12px"><strong style="color:${meta.color}">${meta.name} = ${Math.round(p.v)}</strong> ｜ 累計總傷提升：<strong class="gold">+${p.cumGain.toFixed(2)}%</strong> ｜ 此區間每 +100 點邊際提升：<strong class="pos">+${p.per100.toFixed(3)}%</strong></div>`;
-  }
 }
 
 function exportConfig() {
