@@ -377,6 +377,36 @@
     margin-bottom: 6px;
     border-bottom: 1px solid var(--border);
   }
+  .input-warnings {
+    display: none;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    border-radius: 8px;
+    background: rgba(251, 191, 36, 0.1);
+    color: #fde68a;
+    font-size: 12px;
+  }
+  .input-warnings.show { display: block; }
+  .input-warnings ul { margin: 4px 0 0; padding-left: 18px; }
+  .field-warn { border-color: var(--gold) !important; outline: 1px solid rgba(251,191,36,.65); }
+  .diff-box {
+    margin-top: 8px;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(16, 24, 43, 0.72);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .diff-title { color: #f8fafc; font-weight: 700; margin-bottom: 5px; }
+  .diff-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 5px 12px;
+  }
+  .diff-grid .pos { color: var(--green); font-weight: 700; }
+  .diff-grid .neg { color: var(--red); font-weight: 700; }
   .pill-list {
     display: flex;
     flex-wrap: wrap;
@@ -491,6 +521,7 @@
 </div>
 
 <div class="kpi-grid" id="kpiBar"></div>
+<div class="input-warnings" id="inputWarnings" role="alert"></div>
 
 <div class="tabs">
   <button class="tab-btn active" onclick="switchTab('tab1', this)">1. 我的底子與倉庫</button>
@@ -837,7 +868,7 @@ const DEFAULT_STATE = {
   G49: '2個', G50: '2個', G51: '2個', G52: '2個',
   G55: 78, G56: 45, C70: 0.365, C71: 4.8, C72: 3.5, C73: 3.2,
   C75: '是', C76: 22, C77: 0.05, C78: 0.35, C79: 180, C80: 2.5,
-  C82: 43, C83: 85, C84: 85, C85: 80, C86: 82, C87: 85, C88: 85, C89: 80, C90: 85, C91: 80,
+  C82: 43, C83: 85, C84: 85, C85: 80, C86: 67, C87: 60, C88: 85, C89: 80, C90: 85, C91: 80,
   AI61: 8, AI62: '善惡斷·伶音',
   C92: '關閉', C93: 35, C94: 35, C95: 8, C96: 10, C97: 10, C98: 2,
   J44: 500, J45: 500, J46: 800, J47: 300, J48: 300, J49: 300, J50: 300,
@@ -991,6 +1022,81 @@ function showToast(msg) {
   el.classList.add('show');
   clearTimeout(window._toastT);
   window._toastT = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+const PANEL_RANGE_CHECKS = [
+  ['C25', '主屬性', 100, 10000], ['C27', '根骨', 0, 10000],
+  ['C28', '耐力', 0, 10000], ['C26', '身法', 0, 10000],
+  ['C14', '攻擊', 5000, 150000], ['C19', '元素攻擊', 0, 80000],
+  ['C21', '命中', 1000, 30000], ['C15', '首領/建築克制', 0, 100000],
+  ['C18', '破防', 0, 100000], ['C20', '忽視抗性', 0, 30000],
+  ['C22', '會心', 1000, 40000], ['C23', '會心傷害 (%)', 100, 500],
+  ['C24', '首領克制% (%)', 0, 200], ['C16', '技巧克制', 0, 30000],
+  ['C17', '全技能增強', 0, 30000]
+];
+const SMALL_TRAIT_FIELDS = ['C35','B36','C36','B37','C37','B38','C38'];
+let _notifiedInputWarningKeys = new Set();
+let _inputWarningToastTimer = null;
+
+function duplicateNames(items) {
+  const counts = {};
+  (items || []).forEach(x => { if (x && x !== '無') counts[x] = (counts[x] || 0) + 1; });
+  return Object.keys(counts).filter(x => counts[x] > 1);
+}
+
+function collectInputWarnings() {
+  const warnings = [];
+  const equipped = (S.warehouse || []).filter(x => x.equipped);
+  duplicateNames(equipped.map(x => x.name)).forEach(name => {
+    warnings.push({ key: 'dup-equipped-ng-' + name, text: `目前佩戴內功重複：「${name}」同時佩戴多顆，遊戲內不能這樣穿戴，請取消其中一顆。` });
+  });
+  duplicateNames((S.warehouse || []).map(x => x.name)).forEach(name => {
+    if (!equipped.some(x => x.name === name && equipped.filter(y => y.name === name).length > 1)) {
+      warnings.push({ key: 'dup-warehouse-ng-' + name, text: `內功倉庫有同名內功：「${name}」出現多顆；尋優不會同時推薦同名內功，請確認不是重複填寫。` });
+    }
+  });
+  if (S.C33 && S.C33 !== '無' && S.C33 === S.C34) {
+    warnings.push({ key: 'dup-big-trait-' + S.C33, text: `潛學大特質重複：大特質1與大特質2都是「${S.C33}」，請改成不同特質。`, fields: ['C33','C34'] });
+  }
+  duplicateNames(SMALL_TRAIT_FIELDS.map(k => S[k])).forEach(name => {
+    warnings.push({ key: 'dup-small-trait-' + name, text: `小特質重複：「${name}」被選擇多次，請改成不同小特質。`, fields: SMALL_TRAIT_FIELDS.filter(k => S[k] === name) });
+  });
+  PANEL_RANGE_CHECKS.forEach(([k, label, min, max]) => {
+    const v = safeNum(S[k], NaN);
+    if (!isFinite(v) || v < min || v > max) {
+      warnings.push({ key: 'range-' + k, text: `面板數值可能填錯位數：「${label}」目前為 ${S[k]}，合理範圍約 ${min.toLocaleString()}～${max.toLocaleString()}，請確認是否少打或多打一位。`, fields: [k] });
+    }
+  });
+  return warnings;
+}
+
+function validateInputs(notify) {
+  const warnings = collectInputWarnings();
+  const box = document.getElementById('inputWarnings');
+  if (box) {
+    if (warnings.length) {
+      box.innerHTML = '<strong>⚠️ 輸入提醒（不會阻擋計算，請確認）</strong><ul>' +
+        warnings.map(w => `<li>${w.text}</li>`).join('') + '</ul>';
+      box.classList.add('show');
+    } else {
+      box.innerHTML = '';
+      box.classList.remove('show');
+    }
+  }
+  document.querySelectorAll('.field-warn').forEach(el => el.classList.remove('field-warn'));
+  warnings.forEach(w => (w.fields || []).forEach(k => {
+    const el = document.getElementById('inp_' + k);
+    if (el) el.classList.add('field-warn');
+  }));
+  const keys = new Set(warnings.map(w => w.key));
+  _notifiedInputWarningKeys = new Set([..._notifiedInputWarningKeys].filter(k => keys.has(k)));
+  const fresh = warnings.filter(w => !_notifiedInputWarningKeys.has(w.key));
+  if (notify && fresh.length) {
+    fresh.forEach(w => _notifiedInputWarningKeys.add(w.key));
+    clearTimeout(_inputWarningToastTimer);
+    _inputWarningToastTimer = setTimeout(() => showToast('⚠️ ' + fresh[0].text), 650);
+  }
+  return warnings;
 }
 
 function savePreset(slot) {
@@ -1887,7 +1993,7 @@ function renderWarehouseCard() {
           <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:${ng.equipped?'var(--green)':'var(--muted)'};font-weight:600">
             <input type="checkbox" ${ng.equipped?'checked':''} onchange="toggleWarehouseEquip(${idx}, this.checked)"> 目前佩戴
           </label>
-          <select style="width:108px" onchange="S.warehouse[${idx}].name=this.value;syncEquippedFromWarehouse();recalc()">
+          <select style="width:108px" onchange="S.warehouse[${idx}].name=this.value;syncEquippedFromWarehouse();recalc();validateInputs(true)">
             ${NG_LIST.map(n => `<option ${ng.name===n?'selected':''}>${n}</option>`).join('')}
           </select>
           <select style="width:62px" onchange="S.warehouse[${idx}].q=this.value;syncEquippedFromWarehouse();recalc()">
@@ -1922,6 +2028,11 @@ function renderWarehouseCard() {
 
 function toggleWarehouseEquip(idx, checked) {
   if (checked) {
+    if (S.warehouse.some((x, i) => i !== idx && x.equipped && x.name === S.warehouse[idx].name)) {
+      showToast(`⚠️ 目前佩戴內功重複：「${S.warehouse[idx].name}」已佩戴，不能再佩戴同名內功`);
+      renderWarehouseCard();
+      return;
+    }
     const curCnt = S.warehouse.filter(x => x.equipped).length;
     if (curCnt >= 6) {
       showToast('最多只能同時佩戴 6 顆內功，請先取消其中 1 顆');
@@ -1960,7 +2071,8 @@ function addWarehouseNg() {
   renderWarehouseCard();
   renderOptimizerTab();
   saveState();
-  showToast('已新增 1 顆內功至倉庫底部');
+  const warnings = validateInputs(false);
+  showToast(warnings.length ? '已新增內功；⚠️ ' + warnings[0].text : '已新增 1 顆內功至倉庫底部');
 }
 
 function removeWarehouseNg(idx) {
@@ -2139,6 +2251,12 @@ function updateOptEstimate() {
 }
 
 function runAutoOptimizer() {
+  const dupEquipped = duplicateNames(S.warehouse.filter(x => x.equipped).map(x => x.name));
+  if (dupEquipped.length) {
+    validateInputs(false);
+    showToast(`⚠️ 目前佩戴內功重複：「${dupEquipped[0]}」，請先取消重複佩戴再尋優`);
+    return;
+  }
   if (S.warehouse.filter(x => x.equipped).length !== 6) {
     showToast('請先在第一頁勾選正好 6 顆「目前佩戴」內功，再執行尋優');
     return;
@@ -2210,6 +2328,7 @@ function runAutoOptimizer() {
   const chooseNgs = (start, chosen) => {
     if (chosen.length === need) {
       const six = [...locked, ...chosen];
+      if (duplicateNames(six.map(x => x.name)).length) return; // 同名內功不可同時佩戴
       const zt = calcZhouTianFromNgs(six);
       if (must3Gold && zt.gold !== '三金') return;
       if (must3Fire && zt.fire !== '三火') return;
@@ -2274,7 +2393,7 @@ function runAutoOptimizer() {
           sim,
           equipMap: gC.equipMap,
           ngCombo: ngC,
-          deltas: ov, baseY6: baseRes.Y6, baseY16: baseRes.Y16, baseAK30: baseRes.AK30, applyTarget: S.B11 + '|' + S.M4
+          deltas: ov, baseK13, basePanel: { C14:S.C14, C15:S.C15, C18:S.C18, C19:S.C19, C20:S.C20, C21:S.C21, C22:S.C22, C23:S.C23, C24:S.C24 }, baseEquip: { ...S.curEquip }, baseNgIds: curEquippedNgs.map(x => x.id), baseNgNames: curEquippedNgs.map(x => `[${x.q}] ${x.name}`), baseY6: baseRes.Y6, baseY16: baseRes.Y16, baseAK30: baseRes.AK30, applyTarget: S.B11 + '|' + S.M4
         });
         top5.sort((a, b) => b.effK13 - a.effK13);
         if (top5.length > 5) top5.length = 5;
@@ -2298,24 +2417,48 @@ function runAutoOptimizer() {
   }
 
   const curNgIds = new Set(curEquippedNgs.map(x => x.id));
+  const fmtInt = v => Math.round(safeNum(v)).toLocaleString();
+  const fmtDelta = (v, digits = 0) => {
+    const n = safeNum(v);
+    const txt = digits ? Math.abs(n).toFixed(digits) : Math.abs(Math.round(n)).toLocaleString();
+    return (n >= 0 ? '+' : '-') + txt;
+  };
   resWrap.innerHTML = top5.map((item, idx) => {
-    const swappedGears = EQUIP_SLOTS.filter(sl => item.equipMap[sl.key] !== S.curEquip[sl.key]);
+    const baseEquip = item.baseEquip || S.curEquip;
+    const swappedGears = EQUIP_SLOTS.filter(sl => item.equipMap[sl.key] !== baseEquip[sl.key]);
     const ztTags = [item.ngCombo.zt.gold, item.ngCombo.zt.fire, item.ngCombo.zt.wood].filter(x => x !== '無').join(' · ') || '無周天';
     const d = item.deltas;
-    const deltaPills = [
-      ['攻擊', d.dAtk], ['破防', d.dPf], ['元素', d.dEl], ['忽視', d.dHs],
-      ['克制', d.dKz], ['會心', d.dCrit], ['命中', d.dHit]
-    ].filter(([_, val]) => Math.abs(val) >= 1)
-     .map(([lbl, val]) => `<span class="pill" style="color:${val>0?'var(--green)':'var(--red)'}">${lbl} ${val>0?'+':''}${Math.round(val)}</span>`)
-     .join('');
+    const basePanel = item.basePanel || S;
+    // delta 是還原後數值；顯示面板前後值時乘回面板倍率，與套用方案寫回方式一致
+    const panelDiffs = [
+      ['攻擊', basePanel.C14, d.dAtk * (item.baseY6 || 1)],
+      ['元素攻擊', basePanel.C19, d.dEl * (item.baseY16 || 1)],
+      ['破防', basePanel.C18, d.dPf],
+      ['忽視抗性', basePanel.C20, d.dHs],
+      ['命中', basePanel.C21, d.dHit],
+      ['會心', basePanel.C22, d.dCrit * (1 + 0.06 * (item.baseAK30 || 0))],
+      ['首領克制', basePanel.C15, d.dKz],
+      ['會心傷害', basePanel.C23, d.dHsDmg * 100, '%'],
+      ['首領克制%', basePanel.C24, d.dKzp * 100, '%']
+    ].filter(([, , delta]) => Math.abs(delta) >= 0.5);
+    const recNgIds = new Set(item.ngCombo.six.map(x => x.id));
+    const removedNgs = curEquippedNgs.filter(x => !recNgIds.has(x.id));
+    const addedNgs = item.ngCombo.six.filter(x => !curNgIds.has(x.id));
+    const ngSwapCount = Math.max(removedNgs.length, addedNgs.length);
+    const ngSwapLines = Array.from({ length: ngSwapCount }, (_, i) => {
+      const from = removedNgs[i] ? `[${removedNgs[i].q}] ${removedNgs[i].name}` : '（無）';
+      const to = addedNgs[i] ? `[${addedNgs[i].q}] ${addedNgs[i].name}` : '（無）';
+      return `<span class="pill gear-swap">內功：${from} ➔ ${to}</span>`;
+    }).join('');
+    const k13Delta = item.effK13 - (item.baseK13 || baseK13);
 
     return `
       <div class="rank-card ${idx === 0 ? 'rank-1' : ''}">
         <div class="rank-header">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="badge ${idx === 0 ? 'gold-badge' : ''}" style="font-size:12px">#${idx + 1} ${idx === 0 ? '最佳推薦' : '備選方案'}</span>
-            <strong style="font-size:16px;color:#f8fafc">K13：${item.effK13.toFixed(1)}</strong>
-            <span class="${item.gainPct >= 0 ? 'pos' : 'neg'}" style="font-size:14px">(${fmtSignedPct(item.gainPct)})</span>
+            <strong style="font-size:16px;color:#f8fafc">K13：${(item.baseK13 || baseK13).toFixed(1)} ➔ ${item.effK13.toFixed(1)}</strong>
+            <span class="${item.gainPct >= 0 ? 'pos' : 'neg'}" style="font-size:14px">(${fmtDelta(k13Delta, 1)}，${fmtSignedPct(item.gainPct)})</span>
           </div>
           <button class="sm ${idx === 0 ? 'primary' : ''}" onclick="applyOptimizerResult(${idx})">套用此方案</button>
         </div>
@@ -2327,15 +2470,36 @@ function runAutoOptimizer() {
           <span>元素穿透：<strong style="color:#f8fafc">${fmtPct(item.sim.K9)}</strong></span>
         </div>
 
-        <div style="font-size:12px;margin-bottom:4px">
-          <span style="color:var(--muted)">裝備調整：</span>
-          ${swappedGears.length === 0
-            ? `<span style="color:#cbd5e1">維持當前身上 12 件裝備不變</span>`
-            : `<div class="pill-list">${swappedGears.map(sl => `<span class="pill gear-swap">${sl.label}：${S.curEquip[sl.key]} ➔ ${item.equipMap[sl.key]}</span>`).join('')}</div>`
-          }
+        <div class="diff-box">
+          <div class="diff-title">與目前穿戴的差異</div>
+          <div style="margin-bottom:5px">
+            <span style="color:var(--muted)">裝備更換：</span>
+            ${swappedGears.length === 0
+              ? `<span style="color:#cbd5e1">維持目前裝備不變</span>`
+              : `<div class="pill-list">${swappedGears.map(sl => `<span class="pill gear-swap">${sl.label}：${baseEquip[sl.key]} ➔ ${item.equipMap[sl.key]}</span>`).join('')}</div>`
+            }
+          </div>
+          <div style="margin-bottom:5px">
+            <span style="color:var(--muted)">內功更換：</span>
+            ${ngSwapCount === 0
+              ? `<span style="color:#cbd5e1">維持目前佩戴 6 顆內功不變</span>`
+              : `<div class="pill-list">${ngSwapLines}</div>`
+            }
+          </div>
+          <div>
+            <span style="color:var(--muted)">面板主要屬性（目前 ➔ 套用後預估）：</span>
+            ${panelDiffs.length === 0
+              ? `<span style="color:#cbd5e1">主要面板屬性無變化</span>`
+              : `<div class="diff-grid">${panelDiffs.map(([label, before, delta, unit]) => {
+                  const digits = unit ? 1 : 0;
+                  const fmtVal = v => digits ? safeNum(v).toFixed(digits) : fmtInt(v);
+                  return `<div>${label}：${fmtVal(before)}${unit || ''} ➔ ${fmtVal(safeNum(before) + delta)}${unit || ''} <span class="${delta >= 0 ? 'pos' : 'neg'}">(${fmtDelta(delta, digits)}${unit || ''})</span></div>`;
+                }).join('')}</div>`
+            }
+          </div>
         </div>
 
-        <div style="font-size:12px;margin-bottom:4px">
+        <div style="font-size:12px;margin-top:6px">
           <span style="color:var(--muted)">推薦佩戴 6 顆內功（綠框為新換入）：</span>
           <div class="pill-list">
             ${item.ngCombo.six.map(ng => {
@@ -2344,8 +2508,6 @@ function runAutoOptimizer() {
             }).join('')}
           </div>
         </div>
-
-        ${deltaPills ? `<div style="font-size:11.5px;margin-top:4px"><span style="color:var(--muted)">面板淨變化：</span><div class="pill-list">${deltaPills}</div></div>` : ''}
       </div>
     `;
   }).join('');
@@ -2437,6 +2599,7 @@ function onFieldChange(k, val, type) {
     if (g17Inp) g17Inp.value = S.G17;
   }
   recalc();
+  validateInputs(true);
 }
 
 function setMiscSort(mode) { miscSortMode = mode; recalc(); }
@@ -2448,6 +2611,7 @@ function clearMultiStats() {
 }
 
 function recalc() {
+  validateInputs(false);
   saveState();
   const r = calcEngine(S);
 
