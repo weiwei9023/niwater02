@@ -660,21 +660,19 @@
           <div id="optComboHintText" style="font-size:13.5px;color:var(--muted)">全本地純數學引擎運算，通常 0.1～0.3 秒內完成</div>
         </div>
 
-        <div id="qxtkInfoBox" style="background:#10182b;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;font-size:13.5px;color:var(--muted)"></div>
-
         <button class="primary" style="width:100%;padding:10px;font-size:16px;border-radius:8px" onclick="runAutoOptimizer()">
-          開始自動尋優（計算 Top 5 最佳配裝與內功推薦）
+          開始自動尋優（計算最佳配裝與內功推薦）
         </button>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <h2>Top 5 最佳推薦方案排行榜</h2>
+          <h2>最佳推薦方案</h2>
           <span class="badge" id="optRunStatsBadge">尚未執行尋優</span>
         </div>
         <div id="optResultsContainer">
           <div style="padding:18px;text-align:center;color:var(--muted);background:#10182b;border-radius:8px;border:1px dashed var(--border)">
-            點擊上方「開始自動尋優」按鈕，系統將自動窮舉所有裝備與內功組合，為你找出期望傷害最高的 Top 5 搭配。
+            點擊上方「開始自動尋優」按鈕，系統將自動窮舉所有裝備與內功組合，為你找出期望傷害最高的最佳搭配。
           </div>
         </div>
       </div>
@@ -684,6 +682,16 @@
 
 <!-- 分頁 3：收益分析一覽 -->
 <div id="tab3" class="tab-pane">
+  <div class="card">
+    <div class="card-head"><h2>特質等效收益排行（目前職業可選）</h2></div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:8px">以目前面板試算：其他特質清空為基準，逐一放入該特質的等效收益，依收益高到低排列。槽位限制：大特質格只能帶大特質；彈性格帶 1 大特質或改帶 2 小特質；防禦格強制帶防禦特質；賽季特質最多選 1 個；小特質不可重複。尋優不選特質，請依此排行自行搭配。</div>
+    <div class="grid-equal">
+      <div><table id="bigTraitYieldTable"></table></div>
+      <div><table id="smallTraitYieldTable"></table></div>
+      <div><table id="defTraitYieldTable"></table></div>
+    </div>
+  </div>
+
   <div class="grid-equal">
     <div class="card">
       <div class="card-head">
@@ -774,11 +782,21 @@ const SMALL_TRAITS = [
   '無', '鋒鏑奪魄', '催魂蠱', '刀意', '役傀術', '鷹隼/潛刃', '烈焰槍',
   '雲中夢隱', '黃鐘六律/破雲', '劍心/孤鴻', '向天歌', '一線牽', '握樞', '寒光凌刃', '蕩群魔',
   '堅骨靈根', '弦音攝魄', '劍骨凌', '裂星', '靜水',
-  '奇想天開', '妙音入神', '藏巧', '雪魄', '狂霆溯空', '熾骨焚城'
+  '奇想天開', '妙音入神', '藏巧', '雪魄', '狂霆溯空', '熾骨焚城', '萬鈞同鎧', '意氣神揚'
 ];
 // 職業專屬小特質：下拉顯示標註職業（如「藏巧（玄機）」），option value 與存檔值仍為原名。
 // 龍泉聽濤/瀚海無極不在清單內：Excel 為龍吟/潮光職業自動旗標（AK55=C84*AB57、AK56=C84*AB52），非可選小特質。
 // 善惡斷·黑/善惡斷·伶音為百家技能分支（帶了有加成，如打虎一式），在百家技能選單，不在小特質。
+// 特質槽位制（使用者說明）：大特質格必帶大特質；彈性格可帶1大特質或改帶2小特質；防禦格強制帶防禦特質。
+// 大特質名稱對照 Excel M46:M50：玄機穿雲滅、滄瀾麟佑、龍吟龍泉鳴、神相丹焰凝冰、潮光瀚海流深（本職業大特質另自動生效）。
+const BIG_TRAITS = ['神相','龍吟','玄機','潮光','滄瀾'];
+const BIG_TRAIT_LABELS = ['神相（丹焰凝冰）','龍吟（龍泉鳴）','玄機（穿雲滅）','潮光（瀚海流深）','滄瀾（麟佑）'];
+// 防禦特質清單依使用者截圖防禦圖示；效果數值未確認者不計傷害，僅槽位限制。
+const DEFENSE_TRAITS = ['鐵臂','雲中夢隱','凝浪定海','逐浪','大道無為','聲聲慢','千嶂重圍','守朔壁立'];
+// 賽季特質最多選一個（使用者確認；Excel無此設定，依截圖時鐘圖示判斷：萬鈞同鎧/鋒鏑奪魄/千嶂重圍/守朔壁立/意氣神揚）
+const SEASON_TRAITS = ['萬鈞同鎧','鋒鏑奪魄','千嶂重圍','守朔壁立','意氣神揚'];
+const TRAIT_SLOT_KEYS = ['C33','C34','FLEX1','FLEX2','B38','C35','B36','C36','B37','C37']; // 外圈6格(含防禦B38)+彈性格2小=小特質共8格
+function countSeasonTraits(st){ return TRAIT_SLOT_KEYS.filter(k=>!(k.startsWith('FLEX')&&st.C34!=='無')).filter(k=>SEASON_TRAITS.includes(st[k])).length; }
 const SMALL_TRAIT_PROF = {
   '堅骨靈根': '血河', '熾骨焚城': '血河',
   '弦音攝魄': '神相', '妙音入神': '神相', '蕩群魔': '神相',
@@ -788,7 +806,7 @@ const SMALL_TRAIT_PROF = {
   '裂星': '玄機', '藏巧': '玄機',
   '靜水': '潮光'
 };
-const SMALL_TRAIT_LABELS = SMALL_TRAITS.map(n => n === '奇想天開' ? '奇想天開（首克+2%，面板已含）' : (SMALL_TRAIT_PROF[n] ? `${n}（${SMALL_TRAIT_PROF[n]}）` : n)); // 奇想天開首領克制+2%(宅宅門+3%)已含在站街面板首領克制%,主計算不重複加,僅第二頁顯示已知收益供分析
+const SMALL_TRAIT_LABELS = SMALL_TRAITS.map(n => n === '奇想天開' ? '奇想天開（首克+2%，面板已含）' : (SMALL_TRAIT_PROF[n] ? `${n}（${SMALL_TRAIT_PROF[n]}）` : n)); // 奇想天開首領克制+2%(宅宅門+3%)已含在站街面板首領克制%,主計算不重複加,第三頁排行以首克+2%試算顯示
 // 小特質職業過濾：不同職業專屬帶不了，下拉只顯示通用特質 + 目前職業專屬（滄瀾/鐵衣/素問無專屬則只通用）。
 // 劍心/孤鴻為合併選項，依現有標註視為通用。
 function getSmallTraitOpts(prof) {
@@ -796,7 +814,7 @@ function getSmallTraitOpts(prof) {
   return SMALL_TRAITS.filter(n => !SMALL_TRAIT_PROF[n] || SMALL_TRAIT_PROF[n] === p);
 }
 function getSmallTraitLabels(prof) {
-  return getSmallTraitOpts(prof).map(n => n === '奇想天開' ? '奇想天開（首克+2%，面板已含）' : n);
+  return getSmallTraitOpts(prof).map(n => n === '奇想天開' ? '奇想天開（首克+2%，面板已含）' : (SEASON_TRAITS.includes(n) ? n+'（賽季）' : n));
 }
 function isSmallTraitAllowed(name, prof) {
   return !SMALL_TRAIT_PROF[name] || SMALL_TRAIT_PROF[name] === prof;
@@ -805,21 +823,26 @@ function isSmallTraitAllowed(name, prof) {
 function normalizeSmallTraitsForProfession(stateObj) {
   if (!stateObj || typeof stateObj !== 'object') return [];
   const cleared = [];
-  for (const f of ['C35','B36','C36','B37','C37','B38','C38']) {
+  for (const f of ['C35','B36','C36','B37','C37','FLEX1','FLEX2']) {
     const v = stateObj[f];
     if (v && v !== '無' && !isSmallTraitAllowed(v, stateObj.B8)) { cleared.push(v); stateObj[f] = '無'; }
   }
+  // 槽位強制：大特質格不可為無；防禦格只能防禦特質
+  if (!BIG_TRAITS.includes(stateObj.C33)) { cleared.push('大特質格'); stateObj.C33 = '神相'; }
+  if (!DEFENSE_TRAITS.includes(stateObj.B38)) { if (stateObj.B38 && stateObj.B38 !== '無') cleared.push(stateObj.B38); stateObj.B38 = '鐵臂'; }
   return cleared;
 }
 
 // 「屬性轉化與技強加成」開關已刪除（使用者決定：沒有存在必要）。
 // 以下為舊版小特質/開關名稱，載入舊存檔時直接清除為「無」、BN_* 欄位忽略。
 const LEGACY_BONUS_TRAITS = ['根骨轉破防','根骨轉攻擊','根骨轉元素','耐力轉攻擊','耐力轉會心','流派技強+12%','標籤技強+4%','標籤技強+3%','全技強+4%','元素增傷+6%','建築克制+8%'];
-const SMALL_TRAIT_FIELD_KEYS = ['C35','B36','C36','B37','C37','B38','C38'];
+const SMALL_TRAIT_FIELD_KEYS = ['C35','B36','C36','B37','C37','B38'];
 // 舊存檔遷移：小特質欄位若含已刪除的轉化/技強舊選項，直接清除為「無」；BN_* 舊欄位一律刪除忽略。
 function migrateLegacyBonusTraits(stateObj) {
   if (!stateObj || typeof stateObj !== 'object') return stateObj;
   for (const k of Object.keys(stateObj)) if (k.startsWith('BN_')) delete stateObj[k];
+  if (stateObj.C38 && stateObj.C38 !== '無' && (!stateObj.B36 || stateObj.B36 === '無')) stateObj.B36 = stateObj.C38; // 外圈改6格含防禦,舊C38遷移
+  delete stateObj.C38;
   let legacyShaneHei = false;
   for (const f of SMALL_TRAIT_FIELD_KEYS) {
     if (LEGACY_BONUS_TRAITS.includes(stateObj[f])) stateObj[f] = '無';
@@ -905,7 +928,7 @@ const DEFAULT_STATE = {
   C23: 268.5, C24: 38.5, C25: 4250, C26: 2650, C27: 1650, C28: 1480,
   C30: '爆發', B31: '嘯鯨掀濤', C31: '橙', B32: '傾淚絳華', C32: '橙',
   C33: '神相', C34: '龍吟',
-  C35: '鋒鏑奪魄', B36: '無', C36: '役傀術', B37: '鷹隼/潛刃', C37: '烈焰槍', B38: '雲中夢隱', C38: '劍心/孤鴻',
+  C35: '鋒鏑奪魄', B36: '劍心/孤鴻', FLEX1: '無', FLEX2: '無', C36: '役傀術', B37: '鷹隼/潛刃', C37: '烈焰槍', B38: '雲中夢隱',
   C39: '三金', C40: '三火', C41: '一木',
   B48: '雲影濯香', C48: '淩雲', B49: '鋒徹寒淵', C49: '淩雲',
   C50: '有', C51: '有', C52: 0, C53: 0, C54: 0, C55: 0,
@@ -1094,7 +1117,7 @@ const PANEL_RANGE_CHECKS = [
   ['C24', '首領克制% (%)', 0, 200], ['C16', '技巧克制', 0, 30000],
   ['C17', '全技能增強', 0, 30000]
 ];
-const SMALL_TRAIT_FIELDS = ['C35','B36','C36','B37','C37','B38','C38'];
+const SMALL_TRAIT_FIELDS = ['C35','B36','C36','B37','C37','B38','FLEX1','FLEX2'];
 let _notifiedInputWarningKeys = new Set();
 let _inputWarningToastTimer = null;
 
@@ -1118,7 +1141,11 @@ function collectInputWarnings() {
   if (S.C33 && S.C33 !== '無' && S.C33 === S.C34) {
     warnings.push({ key: 'dup-big-trait-' + S.C33, text: `潛學大特質重複：大特質1與大特質2都是「${S.C33}」，請改成不同特質。`, fields: ['C33','C34'] });
   }
-  duplicateNames(SMALL_TRAIT_FIELDS.map(k => S[k])).forEach(name => {
+  if (!BIG_TRAITS.includes(S.C33)) warnings.push({ key:'big-slot', text:'大特質格必須帶大特質，不能為無。', fields:['C33'] });
+  if (countSeasonTraits(S) > 1) warnings.push({ key:'season-limit', text:'賽季特質最多選一個，請移除多餘的賽季特質（萬鈞同鎧/鋒鏑奪魄/千嶂重圍/守朔壁立/意氣神揚）。', fields:TRAIT_SLOT_KEYS.filter(k=>SEASON_TRAITS.includes(S[k])) });
+  if (!DEFENSE_TRAITS.includes(S.B38)) warnings.push({ key:'def-slot', text:'防禦格強制帶防禦特質，請選擇防禦特質。', fields:['B38'] });
+  if (S.C34 === '無' && (S.FLEX1 === '無' || S.FLEX2 === '無' || !S.FLEX1 || !S.FLEX2)) warnings.push({ key:'flex-slot', text:'彈性格已改帶2小特質，請把彈性格小特質A/B都選滿。', fields:['FLEX1','FLEX2'] });
+  duplicateNames(SMALL_TRAIT_FIELDS.filter(k => S.C34 === '無' || !k.startsWith('FLEX')).map(k => S[k])).forEach(name => {
     warnings.push({ key: 'dup-small-trait-' + name, text: `小特質重複：「${name}」被選擇多次，請改成不同小特質。`, fields: SMALL_TRAIT_FIELDS.filter(k => S[k] === name) });
   });
   PANEL_RANGE_CHECKS.forEach(([k, label, min, max]) => {
@@ -1306,7 +1333,7 @@ function calcEngine(st, ov = {}) {
   const AK24cnt = (st.B8==='玄機'?1:0) + (st.C33==='玄機'?1:0) + (st.C34==='玄機'?1:0);
   const AK25 = hasBig('滄瀾'), AK26 = hasBig('神相'), AK27 = hasBig('龍吟'), AK28 = hasBig('潮光');
 
-  const smallList = [st.C35, st.B36, st.C36, st.B37, st.C37, st.B38, st.C38].filter(n => isSmallTraitAllowed(n, st.B8)); // 不合職業專屬不計
+  const smallList = [st.C35, st.B36, st.C36, st.B37, st.C37, st.B38, ...(st.C34 === '無' ? [st.FLEX1, st.FLEX2] : [])].filter(n => isSmallTraitAllowed(n, st.B8)); // 彈性格選無(改帶2小)時FLEX1/2才計入;不合職業專屬不計
   const hasSmall = name => smallList.includes(name) ? 1 : 0;
   const AK30 = (hasSmall('催魂蠱') || hasSmall('堅骨靈根') || hasSmall('弦音攝魄')) ? 1 : 0;
   const AK31 = (hasSmall('刀意') || hasSmall('劍骨凌') || hasSmall('裂星') || hasSmall('劍心/孤鴻')) ? 1 : 0;
@@ -1982,17 +2009,18 @@ function renderAll() {
       ]
     },
     {
-      title: '潛學大特質與小特質',
+      title: '特質槽位（大特質格／彈性格／防禦格／小特質）',
       items: [
-        { k:'C33', l:'潛學大特質1', t:'select', opts:['神相','龍吟','玄機','潮光','滄瀾','無'] },
-        { k:'C34', l:'潛學大特質2', t:'select', opts:['神相','龍吟','玄機','潮光','滄瀾','無'] },
+        { k:'C33', l:'大特質格（必帶大）', t:'select', opts:BIG_TRAITS, labels:BIG_TRAIT_LABELS },
+        { k:'C34', l:'彈性格（無=改帶2小）', t:'select', opts:['無',...BIG_TRAITS], labels:['無（改帶2小特質）',...BIG_TRAIT_LABELS] },
+        { k:'FLEX1', l:'彈性格小特質A', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
+        { k:'FLEX2', l:'彈性格小特質B', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
+        { k:'B38', l:'防禦格（強制防禦）', t:'select', opts:DEFENSE_TRAITS, labels:DEFENSE_TRAITS.map(n=>SEASON_TRAITS.includes(n)?n+'（賽季）':n) },
         { k:'C35', l:'小特質 1', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
         { k:'B36', l:'小特質 2', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
         { k:'C36', l:'小特質 3', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
         { k:'B37', l:'小特質 4', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
-        { k:'C37', l:'小特質 5', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
-        { k:'B38', l:'小特質 6', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) },
-        { k:'C38', l:'小特質 7', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) }
+        { k:'C37', l:'小特質 5（外圈共6格含防禦）', t:'select', opts:getSmallTraitOpts(S.B8), labels:getSmallTraitLabels(S.B8) }
       ]
     },
     {
@@ -2212,22 +2240,6 @@ function removeWarehouseNg(idx) {
 }
 
 // ==================== 分頁 2：背包一鍵尋優渲染與演算法 ====================
-// 奇想天開已知收益資訊(僅顯示,不套用):首領克制+2%,宅宅門弟子+3%,已含在面板C24
-function updateQxtkInfo(baseRes) {
-  const el = document.getElementById('qxtkInfoBox');
-  if (!el) return;
-  const selected = [S.C35, S.B36, S.C36, S.B37, S.C37, S.B38, S.C38].includes('奇想天開');
-  const bonus = S.C56 === '宅宅門' ? 0.03 : 0.02;
-  if (selected) {
-    el.innerHTML = `奇想天開：首領克制+2%（宅宅門+3%）<strong style="color:#f8fafc">已計入面板</strong>，主計算不重複加成${S.C56 === '宅宅門' ? '（目前宅宅門，面板應含+3%）' : ''}。`;
-    return;
-  }
-  const baseK13 = baseRes && isFinite(baseRes.K13) ? baseRes.K13 : calcEngine(S, { _fast: true }).K13;
-  const trialK13 = calcEngine(S, { _fast: true, dKzp: bonus }).K13;
-  const gain = baseK13 > 0 ? trialK13 / baseK13 - 1 : 0;
-  el.innerHTML = `奇想天開：首領克制+2%（宅宅門+3%），面板已含則勿重複。以目前面板估算邊際收益約 <strong style="color:var(--gold)">${fmtSignedPct(gain)}</strong>（首領克制% +${Math.round(bonus * 100)} 試算，僅顯示不套用）。`;
-}
-
 function renderOptimizerTab() {
   const slotsWrap = document.getElementById('optGearSlotsContainer');
   const poolWrap = document.getElementById('optNgPoolGrid');
@@ -2284,7 +2296,6 @@ function renderOptimizerTab() {
   }).join('');
 
   updateOptEstimate();
-  updateQxtkInfo();
 }
 
 function addGearCandidate(slotKey, item) {
@@ -2391,6 +2402,9 @@ function updateOptEstimate() {
     }
   }
 }
+
+
+// 特質優劣不在尋優選擇，改於第三頁「特質等效收益排行」呈現（使用者決定）。
 
 function runAutoOptimizer() {
   const dupEquipped = duplicateNames(S.warehouse.filter(x => x.equipped).map(x => x.name));
@@ -2535,7 +2549,7 @@ function runAutoOptimizer() {
 
       passedCount++;
       const effK13 = sim.K13 * (1 + baseGearProf.extraPct + gC.extraPct) / (1 + baseGearProf.extraPct);
-      if (top5.length < 5 || effK13 > top5[top5.length - 1].effK13) {
+      if (top5.length < 1 || effK13 > top5[top5.length - 1].effK13) {
         top5.push({
           effK13,
           gainPct: effK13 / baseK13 - 1,
@@ -2545,7 +2559,7 @@ function runAutoOptimizer() {
           deltas: ov, baseK13, basePanel: { C14:S.C14, C15:S.C15, C18:S.C18, C19:S.C19, C20:S.C20, C21:S.C21, C22:S.C22, C23:S.C23, C24:S.C24 }, baseEquip: { ...S.curEquip }, baseNgIds: curEquippedNgs.map(x => x.id), baseNgNames: curEquippedNgs.map(x => `[${x.q}] ${x.name}`), baseY6: baseRes.Y6, baseY16: baseRes.Y16, baseAK30: baseRes.AK30, applyTarget: S.B11 + '|' + S.M4
         });
         top5.sort((a, b) => b.effK13 - a.effK13);
-        if (top5.length > 5) top5.length = 5;
+        if (top5.length > 1) top5.length = 1;
       }
     }
   }
@@ -2763,11 +2777,50 @@ function clearMultiStats() {
   showToast('已清空多屬性變化數值');
 }
 
+
+// 第三頁特質等效收益排行：以目前面板、其他特質清空為基準逐一放入試算，依收益排序。
+// 奇想天開首克+2%(宅宅門+3%)已含在站街面板，主計算不重複加；排行以 dKzp 試算其已知收益並註明。
+function renderTraitYieldTables() {
+  const bigEl = document.getElementById('bigTraitYieldTable');
+  const smallEl = document.getElementById('smallTraitYieldTable');
+  const defEl = document.getElementById('defTraitYieldTable');
+  if (!bigEl || !smallEl || !defEl) return;
+  const neutral = { ...S, C33:'無', C34:'無', FLEX1:'無', FLEX2:'無', C35:'無', B36:'無', C36:'無', B37:'無', C37:'無', B38:'鐵臂' };
+  const baseK = Math.max(calcEngine(neutral, { _fast:true }).K13, 1);
+  const yieldOf = (patch, ov) => calcEngine({ ...neutral, ...patch }, { _fast:true, ...(ov||{}) }).K13 / baseK - 1;
+  const curSmalls = ['C35','B36','C36','B37','C37', ...(S.C34==='無'?['FLEX1','FLEX2']:[])].map(k=>S[k]);
+  const mark = (name, cur) => `${name}${SEASON_TRAITS.includes(name)?'（賽季）':''}${cur?' ✓目前':''}`;
+  const renderRows = (title, rows) => {
+    const maxV = Math.max(...rows.map(x=>Math.max(x.v,0.001)), 0.01);
+    return `<thead><tr><th>${title}</th><th style="text-align:right">等效收益</th></tr></thead><tbody>${rows.map(x=>`<tr>
+      <td class="left">${x.label}${x.note?`<div style="font-size:13px;color:var(--muted)">${x.note}</div>`:''}</td>
+      <td><div class="bar-wrap"><span class="${x.v>=0?'pos':'neg'}">${fmtPct(x.v)}</span><div class="bar-bg"><div class="bar-fill" style="width:${Math.min(Math.max((x.v/maxV)*100,0),100)}%"></div></div></div></td>
+    </tr>`).join('')}</tbody>`;
+  };
+  const bigRows = BIG_TRAITS.map((n,i)=>({
+    label: mark(BIG_TRAIT_LABELS[i], S.C33===n || S.C34===n),
+    note: n===S.B8 ? '本職業大特質自動生效，潛學選它不疊加' : '',
+    v: yieldOf({ C33:n })
+  })).sort((a,b)=>b.v-a.v);
+  const smallRows = getSmallTraitOpts(S.B8).filter(n=>n!=='無').map(n=>({
+    label: mark(n, curSmalls.includes(n)),
+    note: n==='奇想天開' ? `首克+${S.C56==='宅宅門'?'3':'2'}%，面板已含勿重複` : '',
+    v: n==='奇想天開' ? yieldOf({}, { dKzp: S.C56==='宅宅門'?0.03:0.02 }) : yieldOf({ C35:n })
+  })).sort((a,b)=>b.v-a.v);
+  const defRows = DEFENSE_TRAITS.map(n=>({
+    label: mark(n, S.B38===n),
+    note: '',
+    v: yieldOf({ B38:n })
+  })).sort((a,b)=>b.v-a.v);
+  bigEl.innerHTML = renderRows('大特質（潛學）', bigRows);
+  smallEl.innerHTML = renderRows(`小特質（${S.B8}可選）`, smallRows);
+  defEl.innerHTML = renderRows('防禦特質（防禦格）', defRows);
+}
+
 function recalc() {
   validateInputs(false);
   saveState();
   const r = calcEngine(S);
-  updateQxtkInfo(r);
 
   const badgeEl = document.getElementById('classTagBadge');
   if (badgeEl) badgeEl.textContent = `${r.cls.elem} · ${r.cls.tags}`;
@@ -2803,6 +2856,8 @@ function recalc() {
     <div class="kpi"><div class="label">滿命中需站街命中 (K14)</div><div class="val">${Math.round(r.K14)}</div><div class="hint">當前站街 ${r.C21}</div></div>
     <div class="kpi"><div class="label">滿穿透需站街忽視 (K15)</div><div class="val">${Math.round(r.K15)}</div><div class="hint">當前站街 ${r.C20}</div></div>
   `;
+
+  renderTraitYieldTables();
 
   let sortedNgs = [...r.ngYields];
   if (ngSortMode === 'p') sortedNgs.sort((a, b) => b.p - a.p);
