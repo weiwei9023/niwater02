@@ -568,7 +568,7 @@
 <div class="header-bar">
   <div class="header-title">
     <span>逆水寒手遊 3.1.1｜DPS 收益與背包自動尋優模擬器</span>
-    <span class="badge green-badge" id="verBadge">版次 2026-12-18 20:52</span>
+    <span class="badge green-badge" id="verBadge">版次 2026-12-19 01:41</span>
     <span class="badge" id="classTagBadge">元素-潮生宮 · 爆發/群體</span>
     <span class="badge gold-badge" id="ztSummaryBadge">當前周天：三金 · 三火 · 一木</span>
   </div>
@@ -1651,7 +1651,7 @@ function calcEngine(st, ov = {}) {
   const AK30 = hasSmall('刀意') ? 1 : 0;
   const AK31 = hasSmall('劍心/孤鴻') ? 1 : 0;
   const AK32 = hasSmall('向天歌') ? 1 : 0; // 役傀術為AK45(建築+8%),勿混入元素%分母造成負收益
-  const AK33 = hasSmall('握樞') ? 1 : 0; // Excel AK33=握樞命中+4%;鋒鏑奪魄為AK53會傷,勿重複
+  const AK33 = hasSmall('握樞') ? 1 : 0; // Excel AK33=握樞命中+4%;鋒鏑奪魄為AK53(會傷+3%進Y7、首克+1200進Y11),勿重複
   const AK35 = (hasSmall('烈焰槍') || st.B8 === '血河') ? 1 : 0; // 寒光凌刃屬元素增傷(AK52),非烈焰槍
   const AK36 = hasSmall('藏巧') ? 1 : 0; // Excel AK36=藏巧;雲中夢隱為防禦特質(效果未計),蕩群魔為AK48
   const AK37 = hasSmall('妙音入神') ? 1 : 0; // Excel AK37=妙音入神
@@ -1827,14 +1827,15 @@ function calcEngine(st, ov = {}) {
   const Y7  = AG25 + (AB27===0.8 ? 0.2*C88 : (AB27===1 ? 0.27*C88 : 0)) + AD23*(AD28 + AD41 + AD47*12/60*0.017 + AD52*0.069 + AD43) + 0.074*AM38 + 0.03*AK53*AB23 + AG29*0.12*C87 + 0.06*AI50 + 0.1*AM25;
   const Y9  = C16 + AG51*(C17 + AI42 + (AM51===0?0:750) + (AM49>0?500:0) + AM30/0.032*(15.5*C57+256)*24/30 + AM36*C84*1000 + AM52 + (AM50===2?500:0) + AM43*600) + AG31 + AG35*400*C60;
   const Y10 = C15 < 10000 ? C15 : 0;
-  const Y11 = C15 + AD23*(safeNum(st.G16) + AD31 + AD36*2 + (300+3*C57)*1.1*AD35 + AD38*880 + (345+C57*4)*AD37*1.1 + AD30) + AB53*900*15/18 + AD23*1500*AD34 + AM48*(90+7*C57) + 800*AI50; // 2026-12-18拍板偏離Excel:清風·華筵(AD34,+1500首領克制)原在Excel總開關AD23括號外,現改包進AD23,關增益時歸零
+  const Y11 = C15 + AD23*(safeNum(st.G16) + AD31 + AD36*2 + (300+3*C57)*1.1*AD35 + AD38*880 + (345+C57*4)*AD37*1.1 + AD30) + AB53*900*15/18 + AD23*1500*AD34 + AM48*(90+7*C57) + 800*AI50 + 1200*AK53; // 2026-12-18拍板偏離Excel:清風·華筵(AD34,+1500首領克制)原在Excel總開關AD23括號外,現改包進AD23,關增益時歸零
+  // 2026-12-19補回:鋒鏑奪魄(AK53)首領克制+1200常駐——Excel主引擎漏抄,作者試算區N38本有克制(1200,0)*AB23;此處進Y11首克池、經Y8的*AB23閘門僅首領計入,與Y7會傷+3%並存
   const Y8  = Y9 + Y10*AB24 + Y11*AB23;
 
   // TODO(待遊戲內實測確認):寒光凌刃(AK52)目前照原版Excel只進Y12元素增傷+6%,不進Y13內外攻增傷與最終增傷區;實測若顯示有最終增傷成分再另行修正
   const Y12 = 1 + AG26 + AB54 + AD23*(AD54*AB23 + AD42 + 0.5*AB23*(st.G12==='是'?1:0)) + 0.05*AK25*C83 + 0.06*AK52 + AB28*(0.08 - 0.5/C79) + AG32*(0.011 + 0.014*C80) + AG34*0.03*C91 + AG37*AB25 + AG38*0.02 + (AI48?(0.02+0.01*AI48)*2/3:0) + AM24;
   const Y13 = 1 + AG26 + AB54 + AD23*(AD54*AB23 + AD42) + 0.05*AK25*C83 + AB28*(0.08 - 0.5/C79) + AG32*(0.011 + 0.014*C80) + AG34*0.03*C91 + AG37*AB26 + AG38*0.02 + (AI48?(0.02+0.01*AI48)*2/3:0) + AM24;
 
-  const Y26 = AD23*(AD55 + AD56*1.6) + C82*(23*C57-79)*AK35
+  const Y26 = AD23*(AD55 + AD56*1.6) + C82*(39*C57-156)*AK35 // 2026-12-19:烈焰槍flat改39*C57-156對齊遊戲顯示(Lv53=1911)與Excel試算區N42;原主引擎23*C57-79來源不明且解不出遊戲值;覆蓋率C82不動,攻速+5%仍未建模
             + AD23*AD40*safeNum(st.G33)*((C25*0.1+20)*4.6 + AB55*1.65*(C27*0.1+20) + AK41*1.65*(C28*0.1+20))
             + AD23*(AD33 === 10+C57*5 ? (20+C57)*18/24 : 0)
             + AM34*(15+5*C57)*18/24 + AM35 + AB39 + AB26*1200*AG27 + AM38*(C57*5+80) + 1000*AG38 + (AI48?(600+200*AI48)*2/3:0) + C52 + C54*14/3 + AK41*1.65*C54;
@@ -3579,13 +3580,15 @@ function renderTraitYieldTables() {
   const bigRows = BIG_TRAITS.map((n,i)=>{
     const inSlot = S.C33===n || S.C34===n;
     const isOwn = n===S.B8;
+    // 口徑註記(2026-12-19):玄機額外段依遊戲說明「攻擊時命中>格擋觸發、持續5秒/冷卻5秒」實戰近常駐,全額計入;神相穢熱以常駐計,對齊遊戲UI攻防5.39%口徑
+    const calNote = n==='玄機' ? '；額外段實戰近常駐、全額計入' : (n==='神相' ? '；穢熱以常駐計（UI攻防5.39%口徑）' : '');
     if (inSlot) return { label: BIG_TRAIT_LABELS[i], cur:true, season:false,
-      note: '持有收益（移除即損失）' + (isOwn ? (n==='玄機' ? '；本職業自動生效，槽位選它為疊加部分' : '；本職業自動生效，槽位選它不疊加') : ''), v: removalBig(n) };
+      note: '持有收益（移除即損失）' + (isOwn ? (n==='玄機' ? '；本職業自動生效，槽位選它為疊加部分' : '；本職業自動生效，槽位選它不疊加') : '') + calNote, v: removalBig(n) };
     if (isOwn) return { label: BIG_TRAIT_LABELS[i], cur:true, season:false,
-      note: '本職業自動生效，不可移除', v: 0 };
+      note: '本職業自動生效，不可移除' + calNote, v: 0 };
     const swap = bestSwapBig(n);
     return { label: BIG_TRAIT_LABELS[i], cur:false, season:false,
-      note: swap ? `換入淨增益（替換${swap.old}）` : '無可換入位置', v: swap ? swap.net : 0 };
+      note: (swap ? `換入淨增益（替換${swap.old}）` : '無可換入位置') + calNote, v: swap ? swap.net : 0 };
   }).sort((a,b)=>b.v-a.v);
   // 效果未建模者標「效果未計」而非0%:防禦/團隊綁定/賽季未知/Excel無公式
   const UNMODELED = {
@@ -3593,7 +3596,8 @@ function renderTraitYieldTables() {
     '萬鈞同鎧':'賽季特質；攻擊首領20%機率流血，每秒3%氣血上限傷害，持續3秒，冷卻5秒；有傷害上限但上限未確認，未建模'
   };
   const NOTES = {
-    '役傀術':'召喚傷害未建模；Excel僅建築目標+8%'
+    '役傀術':'召喚傷害未建模；Excel僅建築目標+8%',
+    '烈焰槍':'攻速+5%未計'
   };
   // 防禦特質不進排行比較（防禦格選單保留，強制帶防禦、不與攻擊小特質比收益）
   const smallRows = getSmallTraitOpts(S.B8).filter(n=>n!=='無' && !DEFENSE_TRAITS.includes(n)).map(n=>{
