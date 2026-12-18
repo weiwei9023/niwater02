@@ -568,7 +568,7 @@
 <div class="header-bar">
   <div class="header-title">
     <span>逆水寒手遊 3.1.1｜DPS 收益與背包自動尋優模擬器</span>
-    <span class="badge green-badge" id="verBadge">版次 2026-12-18 16:49</span>
+    <span class="badge green-badge" id="verBadge">版次 2026-12-18 20:52</span>
     <span class="badge" id="classTagBadge">元素-潮生宮 · 爆發/群體</span>
     <span class="badge gold-badge" id="ztSummaryBadge">當前周天：三金 · 三火 · 一木</span>
   </div>
@@ -632,7 +632,7 @@
           </div>
         </div>
         <div style="font-size:14.5px;color:var(--muted);margin-bottom:8px">
-          勾選「目前佩戴」代表你現在站街面板上正戴著的 6 顆內功；其餘內功可留在倉庫作為尋優候補。每顆內功最多可填 7 個詞條。
+          勾選「目前佩戴」代表你現在站街面板上正戴著的 6 顆內功；其餘內功可留在倉庫作為尋優候補。每顆內功最多可填 7 個詞條。每顆前面的編號（#）是穩定編號，同名有多顆時靠編號分辨是哪一顆；同名內功不能同時佩戴，尋優會在同名多顆裡挑最適合的 1 顆。
         </div>
         <div id="warehouseList"></div>
       </div>
@@ -681,6 +681,9 @@
             <button class="sm" onclick="toggleAllNgCandidates(true)">全部納入</button>
             <button class="sm" onclick="toggleAllNgCandidates(false)">僅留身上6顆</button>
           </div>
+        </div>
+        <div style="font-size:14.5px;color:var(--muted);margin-bottom:8px">
+          同名內功可多顆一起納入候選（編號 # 為倉庫編號）：同一個 6 顆組合裡同名只會選 1 顆，尋優會依精算 K13 在同名多顆裡挑最適合的那一顆，結果卡會以編號標明選的是哪一顆。
         </div>
         <div class="ng-pool-grid" id="optNgPoolGrid"></div>
       </div>
@@ -1253,8 +1256,36 @@ let miscSortMode = 'default';
 let ngSortMode = 'default';
 let lastOptResults = [];
 
+// 內功實例編號：每顆倉庫實例有穩定編號 ng.no（存檔欄位，刪除/新增不重編既有編號，新顆取現有最大號+1）。
+// 同名多顆是不同候選個體（彼此競爭）：候選/枚舉以實例 id/no 為準；但同一個 6 顆組合裡同名最多 1 顆（遊戲規則），
+// 尋優會在同名多顆裡挑 K13 最適合的那一顆，結果卡以編號標明選的是哪一顆。
+function ngLabel(ng) {
+  if (!ng) return '';
+  const no = (Number.isInteger(ng.no) && ng.no > 0) ? '#' + ng.no + ' ' : '';
+  return `${no}[${ng.q || '普通'}] ${ng.name || ''}`;
+}
 function normalizeWarehouseStats(stateObj) {
   if (!stateObj || !Array.isArray(stateObj.warehouse)) return stateObj;
+  // 先掃一遍既有合法 id/no，避免遷移時撞號
+  const usedIds = new Set(), usedNos = new Set();
+  let maxNo = 0;
+  for (const ng of stateObj.warehouse) {
+    if (ng.id) usedIds.add(ng.id);
+    if (Number.isInteger(ng.no) && ng.no > 0 && !usedNos.has(ng.no)) { usedNos.add(ng.no); if (ng.no > maxNo) maxNo = ng.no; }
+  }
+  stateObj.warehouse.forEach((ng, idx) => {
+    if (!ng.id || stateObj.warehouse.some((o, j) => j < idx && o.id === ng.id)) {
+      // 舊存檔缺 id 或 id 重複：以內容指紋產生確定性 id（同內容同 id，載入多次不變）
+      let h = 0; const fp = JSON.stringify([ng.name, ng.q, ng.elems, ng.stats]);
+      for (let i = 0; i < fp.length; i++) h = ((h * 31) + fp.charCodeAt(i)) >>> 0;
+      let nid = 'ng_auto_' + idx + '_' + h.toString(36);
+      let k = 2; while (usedIds.has(nid)) nid = 'ng_auto_' + idx + '_' + h.toString(36) + '_' + (k++);
+      ng.id = nid; usedIds.add(nid);
+    }
+    if (!Number.isInteger(ng.no) || ng.no <= 0 || stateObj.warehouse.some((o, j) => j < idx && o.no === ng.no)) {
+      ng.no = ++maxNo; usedNos.add(ng.no);
+    }
+  });
   for (const ng of stateObj.warehouse) {
     if (ng.name === '逢虛' && ng.fengxu === undefined) ng.fengxu = true; // 逢虛天生6點隨機,舊存檔自動標記特殊位置
     if (!Array.isArray(ng.elems)) ng.elems = ['金', '金', '火', '火', '木'];
@@ -1337,14 +1368,26 @@ function duplicateNames(items) {
 function collectInputWarnings() {
   const warnings = [];
   const equipped = (S.warehouse || []).filter(x => x.equipped);
+  // 同名多顆是正常持有（同名不同詞條/五行/品質都是不同候選），倉庫層級不再跳同名警告；
+  // 但同名不可同時佩戴（遊戲規則），已佩戴出現同名仍要提醒。倉庫同名只在尋優組合內互斥（同組最多 1 顆）。
   duplicateNames(equipped.map(x => x.name)).forEach(name => {
-    warnings.push({ key: 'dup-equipped-ng-' + name, text: `目前佩戴內功重複：「${name}」同時佩戴多顆，遊戲內不能這樣穿戴，請取消其中一顆。` });
+    warnings.push({ key: 'dup-equipped-ng-' + name, text: `目前佩戴內功重複：「${name}」同時佩戴多顆，同名內功不能同時佩戴，請取消其中一顆。` });
   });
-  duplicateNames((S.warehouse || []).map(x => x.name)).forEach(name => {
-    if (!equipped.some(x => x.name === name && equipped.filter(y => y.name === name).length > 1)) {
-      warnings.push({ key: 'dup-warehouse-ng-' + name, text: `內功倉庫有同名內功：「${name}」出現多顆；尋優不會同時推薦同名內功，請確認不是重複填寫。` });
+  // 只對「所有欄位完全相同」的實例給輕提示（可能重複填寫），不阻擋任何計算。
+  {
+    const sigGroups = new Map();
+    for (const ng of (S.warehouse || [])) {
+      const sig = JSON.stringify([ng.name, ng.q || '', isFengxuNg(ng) ? 1 : 0, ng.elems || [], ng.stats || []]);
+      if (!sigGroups.has(sig)) sigGroups.set(sig, []);
+      sigGroups.get(sig).push(ng);
     }
-  });
+    for (const group of sigGroups.values()) {
+      if (group.length > 1) {
+        const nos = group.map(ng => (Number.isInteger(ng.no) ? '#' + ng.no : ng.name)).join('、');
+        warnings.push({ key: 'dup-exact-ng-' + group.map(ng => ng.id).join('_'), text: `內功倉庫有 ${group.length} 顆欄位完全相同的「${group[0].name}」（${nos}）：若不是重複填寫可忽略；同名內功在同一個 6 顆組合裡只會選 1 顆。` });
+      }
+    }
+  }
   if (S.C33 && S.C33 !== '無' && S.C33 === S.C34) {
     warnings.push({ key: 'dup-big-trait-' + S.C33, text: `潛學大特質重複：大特質1與大特質2都是「${S.C33}」，請改成不同特質。`, fields: ['C33','C34'] });
   }
@@ -2420,6 +2463,7 @@ function renderWarehouseCard() {
     <div class="wh-item ${ng.equipped ? 'equipped' : ''}">
       <div class="wh-top">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="badge" title="內功穩定編號：刪除或新增其他顆不會改變這顆的編號" style="font-size:15px;font-weight:800;color:var(--gold)">#${Number.isInteger(ng.no) ? ng.no : '?'}</span>
           <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:${ng.equipped?'var(--green)':'var(--muted)'};font-weight:600">
             <input type="checkbox" ${ng.equipped?'checked':''} onchange="toggleWarehouseEquip(${idx}, this.checked)"> 目前佩戴
           </label>
@@ -2462,7 +2506,7 @@ function renderWarehouseCard() {
 function toggleWarehouseEquip(idx, checked) {
   if (checked) {
     if (S.warehouse.some((x, i) => i !== idx && x.equipped && x.name === S.warehouse[idx].name)) {
-      showToast(`⚠️ 目前佩戴內功重複：「${S.warehouse[idx].name}」已佩戴，不能再佩戴同名內功`);
+      showToast(`⚠️ 目前佩戴內功重複：「${S.warehouse[idx].name}」已佩戴，同名內功不能同時佩戴`);
       renderWarehouseCard();
       return;
     }
@@ -2493,6 +2537,7 @@ function onWhElemChange(ngIdx, eIdx, val) {
 function addWarehouseNg() {
   S.warehouse.push({
     id: 'ng_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    no: (S.warehouse.reduce((m, x) => Math.max(m, Number.isInteger(x.no) ? x.no : 0), 0) || 0) + 1,
     name: '破戟',
     q: '普通',
     equipped: false,
@@ -2596,7 +2641,7 @@ function renderOptimizerTab() {
     return `
       <div class="ng-pool-card ${ng.locked ? 'locked' : (ng.inPool ? 'included' : '')}">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
-          <strong style="color:${ng.q==='靈韻'?'var(--gold)':'#f8fafc'}">${ng.name} <span style="font-size:14px">(${ng.q})</span></strong>
+          <strong style="color:${ng.q==='靈韻'?'var(--gold)':'#f8fafc'}"><span style="color:var(--gold)">#${Number.isInteger(ng.no) ? ng.no : '?'}</span> ${ng.name} <span style="font-size:14px">(${ng.q})</span></strong>
           <span>${elStr}</span>
         </div>
         <div style="font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${topStats || '無副詞條'}</div>
@@ -2906,7 +2951,7 @@ async function runAutoOptimizer() {
     const chooseNgs = (start, chosen) => {
       if (chosen.length === need) {
         const six = [...locked, ...chosen];
-        if (duplicateNames(six.map(x => x.name)).length) return; // 同名內功不可同時佩戴
+        if (duplicateNames(six.map(x => x.name)).length) return; // 同名互斥只擋「同組同時出現兩顆同名」；同名各顆仍以實例參賽，由精算挑最適合的 1 顆
         const hasFx = six.some(isFengxuNg);
         const ztBase = calcZhouTianFromNgs(six);
         // 第三波逢虛精確化：enumerate 已依「有效等級組」去重（每組 1 筆代表，不同有效等級組各自保留），
@@ -3036,7 +3081,7 @@ async function runAutoOptimizer() {
       basePanel: { C14: snap.C14, C15: snap.C15, C18: snap.C18, C19: snap.C19, C20: snap.C20, C21: snap.C21, C22: snap.C22, C23: snap.C23, C24: snap.C24 },
       baseEquip: { ...snap.curEquip },
       baseNgIds: curEquippedNgs.map(x => x.id),
-      baseNgNames: curEquippedNgs.map(x => `[${x.q}] ${x.name}`),
+      baseNgNames: curEquippedNgs.map(x => ngLabel(x)),
       baseY6: baseRes.Y6, baseY16: baseRes.Y16,
       newY6: ev.sim.Y6, newY16: ev.sim.Y16,
       baseAK30: baseRes.AK30,
@@ -3178,8 +3223,8 @@ async function runAutoOptimizer() {
       return (n >= 0 ? '+' : '-') + txt;
     };
     const runNotes = [];
-    if (forcedOutNgs.length) runNotes.push(`目前佩戴的 ${forcedOutNgs.map(x => `「${x.name}」`).join('、')} 不在內功池，已強制納入基準比較（第 0 筆）`);
-    if (domInfo.groups.length) runNotes.push(`支配去重已啟用：剔除 ${domInfo.groups.length} 顆被支配內功（${domInfo.groups.map(g => g.dropped.name).join('、')}，同名＋同品質＋同五行）`);
+    if (forcedOutNgs.length) runNotes.push(`目前佩戴的 ${forcedOutNgs.map(x => `「${ngLabel(x)}」`).join('、')} 不在內功池，已強制納入基準比較（第 0 筆）`);
+    if (domInfo.groups.length) runNotes.push(`支配去重已啟用：剔除 ${domInfo.groups.length} 顆被支配內功（${domInfo.groups.map(g => ngLabel(g.dropped)).join('、')}，同名＋同品質＋同五行）`);
     if (bucketInfo) runNotes.push(`第一關分桶：裝備 ${bucketInfo.total.toLocaleString()} 套 → Top-${bucketInfo.selected} 進第二關（命中緩衝量 ${Math.round(bucketInfo.hitBuffer)}）`);
     if (bestItem._isBaseline) runNotes.push('目前配置即為最佳（基準第 0 筆勝出），無需更換');
     const runNotesHtml = runNotes.length ? `<div style="padding:10px 12px;margin-bottom:10px;background:#10182b;border:1px solid var(--border);border-radius:8px;font-size:14.5px;color:var(--muted)">${runNotes.map(n => `<div>ℹ️ ${n}</div>`).join('')}</div>` : '';
@@ -3211,8 +3256,8 @@ async function runAutoOptimizer() {
       const addedNgs = item.ngCombo.six.filter(x => !curNgIds.has(x.id));
       const ngSwapCount = Math.max(removedNgs.length, addedNgs.length);
       const ngSwapLines = Array.from({ length: ngSwapCount }, (_, i) => {
-        const from = removedNgs[i] ? `[${removedNgs[i].q}] ${removedNgs[i].name}` : '（無）';
-        const to = addedNgs[i] ? `[${addedNgs[i].q}] ${addedNgs[i].name}` : '（無）';
+        const from = removedNgs[i] ? ngLabel(removedNgs[i]) : '（無）';
+        const to = addedNgs[i] ? ngLabel(addedNgs[i]) : '（無）';
         return `<span class="pill gear-swap">內功：${from} ➔ ${to}</span>`;
       }).join('');
       const k13Delta = item.effK13 - (item.baseK13 || baseK13);
@@ -3272,7 +3317,7 @@ async function runAutoOptimizer() {
           <div class="pill-list">
             ${item.ngCombo.six.map(ng => {
               const isNew = !curNgIds.has(ng.id);
-              return `<span class="pill ${isNew ? 'swapped' : ''}">${isNew ? '🆕 ' : ''}[${ng.q}] ${ng.name}</span>`;
+              return `<span class="pill ${isNew ? 'swapped' : ''}">${isNew ? '🆕 ' : ''}${ngLabel(ng)}</span>`;
             }).join('')}
           </div>
         </div>
