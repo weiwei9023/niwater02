@@ -179,17 +179,17 @@
   }
   .top-select-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 10px;
   }
+  @media (max-width: 540px) {
+    .top-select-row { grid-template-columns: 1fr; }
+  }
   .stat-4cols {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
     gap: 8px;
-  }
-  @media (max-width: 900px) {
-    .stat-4cols { grid-template-columns: repeat(2, 1fr); }
   }
   .stat-col {
     display: flex;
@@ -199,10 +199,11 @@
     padding: 8px;
     border-radius: 8px;
     border: 1px solid var(--border);
+    min-width: 0;
   }
   .form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
     gap: 6px 10px;
   }
   .form-row {
@@ -214,11 +215,13 @@
     padding: 4px 8px;
     border-radius: 6px;
     border: 1px solid rgba(38, 52, 80, 0.7);
+    min-width: 0;
   }
   .form-row label {
     color: var(--muted);
     font-size: 15px;
-    white-space: nowrap;
+    line-height: 1.25;
+    min-width: 0;
   }
   input[type="number"], input[type="text"], select {
     background: #0b1222;
@@ -228,6 +231,8 @@
     padding: 3px 6px;
     font-size: 15px;
     width: 88px;
+    max-width: 100%;
+    flex-shrink: 0;
     text-align: right;
   }
   select { text-align: left; width: 118px; }
@@ -236,14 +241,14 @@
 
   .buff-disabled { opacity: 0.45; pointer-events: none; }
 
-  /* 內功倉庫樣式：全畫面兩欄排列，窄螢幕回單欄 */
+  /* 內功倉庫樣式：寬裕時雙欄排列，較窄時回單欄避免擁擠 */
   #warehouseList {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(410px, 1fr));
     gap: 8px;
     align-items: start;
   }
-  @media (max-width: 1400px) {
+  @media (max-width: 520px) {
     #warehouseList { grid-template-columns: 1fr; }
   }
   .wh-item {
@@ -563,6 +568,7 @@
 <div class="header-bar">
   <div class="header-title">
     <span>逆水寒手遊 3.1.1｜DPS 收益與背包自動尋優模擬器</span>
+    <span class="badge green-badge" id="verBadge">版次 2026-12-18 16:49</span>
     <span class="badge" id="classTagBadge">元素-潮生宮 · 爆發/群體</span>
     <span class="badge gold-badge" id="ztSummaryBadge">當前周天：三金 · 三火 · 一木</span>
   </div>
@@ -691,19 +697,22 @@
           </div>
         </div>
 
-        <div style="font-size:14.5px;color:var(--muted);margin-bottom:6px">周天需求：勾選才限制（至少達到所選等級）；沒勾選的元素隨機湊最高輸出組合。</div>
-        <div class="form-grid" style="margin-bottom:10px">
+        <div style="font-size:14.5px;color:var(--muted);margin-bottom:6px">目標周天白名單（OR 邏輯，滿足任一組即保留；以元素點數判定，三級＝12 點）：</div>
+        <div class="form-grid" style="margin-bottom:6px">
           <div class="form-row">
-            <label style="color:#fbbf24"><input type="checkbox" id="optMust3Gold" checked onchange="updateOptEstimate()"> 希望湊出「金」</label>
-            <select id="optLvlGold" onchange="updateOptEstimate()"><option value="1">一級(4)</option><option value="2">二級(8)</option><option value="3" selected>三級(12)</option></select>
+            <label style="color:#fbbf24"><input type="checkbox" id="optWlGF" checked onchange="updateOptEstimate()"> 三金三火（金≥12 且 火≥12）</label>
           </div>
           <div class="form-row">
-            <label style="color:#f87171"><input type="checkbox" id="optMust3Fire" checked onchange="updateOptEstimate()"> 希望湊出「火」</label>
-            <select id="optLvlFire" onchange="updateOptEstimate()"><option value="1">一級(4)</option><option value="2">二級(8)</option><option value="3" selected>三級(12)</option></select>
+            <label style="color:#f87171"><input type="checkbox" id="optWlFW" checked onchange="updateOptEstimate()"> 三火三木（火≥12 且 木≥12）</label>
           </div>
           <div class="form-row">
-            <label style="color:#34d399"><input type="checkbox" id="optMust3Wood" onchange="updateOptEstimate()"> 希望湊出「木」</label>
-            <select id="optLvlWood" onchange="updateOptEstimate()"><option value="1">一級(4)</option><option value="2">二級(8)</option><option value="3" selected>三級(12)</option></select>
+            <label style="color:#34d399"><input type="checkbox" id="optWlGW" checked onchange="updateOptEstimate()"> 三金三木（金≥12 且 木≥12）</label>
+          </div>
+          <div class="form-row">
+            <label><input type="checkbox" id="optWlFree" onchange="updateOptEstimate()"> 不限（全自由，跳過白名單）</label>
+          </div>
+          <div class="form-row">
+            <label><input type="checkbox" id="optWlMustWood" onchange="updateOptEstimate()"> 必須含一木（木≥4，疊加於白名單）</label>
           </div>
           <div class="form-row">
             <label style="color:#38bdf8">實戰命中必滿 100%</label>
@@ -713,16 +722,32 @@
             <label>最低元素穿透 (%)</label>
             <input type="number" id="optMinElemPen" value="0" step="1" min="0" max="100">
           </div>
+          <div class="form-row">
+            <label><input type="checkbox" id="optDomFilter" onchange="updateOptEstimate()"> 內功支配去重（同名＋同品質＋同五行才剔除，預設關）</label>
+          </div>
+          <div class="form-row">
+            <label><input type="checkbox" id="optFxLoose" onchange="updateOptEstimate()"> 逢虛寬鬆模式（旁路白名單剪枝，預設關；開啟時結果加註待校準警告）</label>
+          </div>
         </div>
+        <div style="font-size:14px;color:var(--muted);margin-bottom:10px">「逢虛」預設走精確模式：以真實 K13 精確枚舉最佳 6 點分配（每個有效等級組保留 1 筆），與一般組合一樣受白名單剪枝；「逢虛寬鬆模式」開啟時才走安全旁路放行並加註警告。舊版「元素等級」勾選已由白名單取代，預設三組全勾。</div>
 
         <div style="background:#10182b;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px">
           <div id="optComboCountText" style="font-weight:700;color:#f8fafc;margin-bottom:2px">預計評估組合數計算中...</div>
           <div id="optComboHintText" style="font-size:14.5px;color:var(--muted)">全本地純數學引擎運算，通常 0.1～0.3 秒內完成</div>
         </div>
 
-        <button class="primary" style="width:100%;padding:10px;font-size:17px;border-radius:8px" onclick="runAutoOptimizer()">
+        <button class="primary" id="optRunBtn" style="width:100%;padding:10px;font-size:17px;border-radius:8px" onclick="runAutoOptimizer()">
           開始自動尋優（計算最佳配裝與內功推薦）
         </button>
+        <div id="optProgressWrap" style="display:none;margin-top:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+            <span id="optProgressText" style="font-size:14.5px;color:var(--muted)">準備中…</span>
+            <button class="sm" id="optCancelBtn" onclick="cancelAutoOptimizer()">中止</button>
+          </div>
+          <div style="height:10px;background:#10182b;border:1px solid var(--border);border-radius:6px;overflow:hidden">
+            <div id="optProgressBar" style="height:100%;width:0%;background:#f59e0b;transition:width 0.15s"></div>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -928,6 +953,111 @@ function migrateLegacyBonusTraits(stateObj) {
   return stateObj;
 }
 
+
+// 第三波：舊存檔遷移——分離的 brace1/brace2、ring1/ring2 候補合併為共用池。
+// 獨珍全名去重；百煉同名 qty=兩槽出現（上限2）；身上兩格同款百煉 qty=2（否則基準第0筆會被自己的規則判非法）。
+// 冪等；原始四欄備份存 _legacyGearCandidatesBackup；異常時保留原結構，尋優端有相容讀取層 fallback。
+function isBailianGear(name) { return !!name && name.includes('百煉'); }
+function isUniqueGear(name) { return !!name && !name.includes('百煉') && !name.includes('紫裝'); }
+function honorEquippedPairQty(st) {
+  if (!st || typeof st !== 'object') return;
+  if (!st.gearQty || typeof st.gearQty !== 'object') st.gearQty = {};
+  const ce = st.curEquip || {};
+  for (const [a, b] of [['brace1', 'brace2'], ['ring1', 'ring2']]) {
+    const n = ce[a];
+    if (n && n === ce[b] && isBailianGear(n)) st.gearQty[n] = 2;
+  }
+}
+function migrateGearPools(stateObj) {
+  if (!stateObj || typeof stateObj !== 'object') return stateObj;
+  honorEquippedPairQty(stateObj);
+  try {
+    const gc = stateObj.gearCandidates;
+    if (!gc || typeof gc !== 'object') return stateObj;
+    const legacy = {};
+    let has = false;
+    for (const k of ['brace1', 'brace2', 'ring1', 'ring2']) {
+      if (Array.isArray(gc[k]) && gc[k].length) { legacy[k] = gc[k].slice(); has = true; }
+    }
+    if (!has) return stateObj;
+    if (!stateObj._legacyGearCandidatesBackup) stateObj._legacyGearCandidatesBackup = legacy;
+    if (!Array.isArray(stateObj.bracePool)) stateObj.bracePool = [];
+    if (!Array.isArray(stateObj.ringPool)) stateObj.ringPool = [];
+    const merge = (arr, pool) => { for (const n of arr || []) if (n && !pool.includes(n)) pool.push(n); };
+    merge(legacy.brace1, stateObj.bracePool); merge(legacy.brace2, stateObj.bracePool);
+    merge(legacy.ring1, stateObj.ringPool); merge(legacy.ring2, stateObj.ringPool);
+    // 百煉 qty：曾同時出現在同部位兩槽（或身上兩格同款）視為允許雙戴=2
+    for (const [k1, k2, pool] of [['brace1', 'brace2', stateObj.bracePool], ['ring1', 'ring2', stateObj.ringPool]]) {
+      for (const n of pool) {
+        if (isBailianGear(n) && (legacy[k1] || []).includes(n) && (legacy[k2] || []).includes(n)) stateObj.gearQty[n] = 2;
+      }
+    }
+    honorEquippedPairQty(stateObj);
+    delete gc.brace1; delete gc.brace2; delete gc.ring1; delete gc.ring2;
+  } catch (e) { /* 遷移失敗保留原 gearCandidates，尋優端相容讀取層會 fallback */ }
+  return stateObj;
+}
+// 共用池讀取（含舊結構相容 fallback：池為空時讀 gearCandidates 分槽聯集）
+function getGearPool(st, kind) {
+  const pool = kind === 'brace' ? st.bracePool : st.ringPool;
+  if (Array.isArray(pool) && pool.length) return pool.slice();
+  const gc = st.gearCandidates || {};
+  const a = kind === 'brace' ? gc.brace1 : gc.ring1;
+  const b = kind === 'brace' ? gc.brace2 : gc.ring2;
+  const out = [];
+  for (const n of [...(a || []), ...(b || [])]) if (n && !out.includes(n)) out.push(n);
+  return out;
+}
+function getGearQty(st, name) {
+  if (st && st.gearQty && (st.gearQty[name] === 2 || st.gearQty[name] === 1)) return st.gearQty[name];
+  const ce = (st && st.curEquip) || {};
+  if ((ce.brace1 === name && ce.brace2 === name) || (ce.ring1 === name && ce.ring2 === name)) return 2;
+  const gc = (st && st.gearCandidates) || {};
+  if (((gc.brace1 || []).includes(name) && (gc.brace2 || []).includes(name)) ||
+      ((gc.ring1 || []).includes(name) && (gc.ring2 || []).includes(name))) return 2;
+  return 1;
+}
+// 同系列獨珍互斥開關（第三波拍板：預設互斥）。實機確認同系列兩版可同戴時，把此常數改 false 即可一鍵放寬。
+const SERIES_EXCLUSIVE = true;
+// 系列名＝去掉尾端詞條後綴（·身法/·幸運/·氣海/力量 等）後的名稱
+function gearSeriesKey(name) {
+  if (!name) return '';
+  return name.replace(/·(身法|幸運|氣海\/力量|氣海|力量|木石盟)$/, '');
+}
+// 手鐲/戒指共用池無序對枚舉：身上2件＋池候補合併多重集合，{i<=j} 生成，
+// 獨珍上限1禁(A,A)；百煉上限依 gearQty（預設1，身上雙戴/切換=2）；紫裝上限2（階級裝、沿用舊行為）；
+// SERIES_EXCLUSIVE 開時同系列兩版獨珍不可成對。回傳 [[x,y],...]，含身上原配對（基準不消失）。
+function buildPairCombos(curA, curB, pool, st) {
+  const names = [];
+  const push = n => { if (n && !names.includes(n)) names.push(n); };
+  push(curA); push(curB);
+  (pool || []).forEach(push);
+  const capOf = n => {
+    if (isUniqueGear(n)) return 1;
+    if (isBailianGear(n)) return getGearQty(st, n);
+    return 2; // 紫裝等階級裝
+  };
+  const out = [];
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i; j < names.length; j++) {
+      const x = names[i], y = names[j];
+      if (i === j && capOf(x) < 2) continue;
+      if (i !== j && SERIES_EXCLUSIVE && isUniqueGear(x) && isUniqueGear(y) && gearSeriesKey(x) === gearSeriesKey(y)) continue;
+      out.push([x, y]);
+    }
+  }
+  return out;
+}
+function poolOptsUnion(kind) {
+  const keys = kind === 'brace' ? ['brace1', 'brace2'] : ['ring1', 'ring2'];
+  const out = [];
+  for (const k of keys) {
+    const sl = EQUIP_SLOTS.find(x => x.key === k);
+    for (const o of (sl ? sl.opts : [])) if (!out.includes(o)) out.push(o);
+  }
+  return out;
+}
+
 const NG_LIST = [
   '破戟', '汲川', '破釜/鳴幹戈', '破霄摧星', '掠時紋', '盈濟',
   '嘯淩雲', '狩穹', '梵鈴訣', '銳鋒', '熔甲', '逢虛',
@@ -1059,9 +1189,12 @@ const DEFAULT_STATE = {
     ring1: 'PVE橙戒·一四一',
     ring2: '巫雅·璃海幽珠·一四一·身法'
   },
-  gearCandidates: {
-    brace1: ['天后·海晏定瀾珠']
-  },
+  gearCandidates: {},
+  // 第三波：手鐲/戒指改共用候補池（身上2件不存池，枚舉時併入）；gearQty=百煉同款數量上限覆寫（1/2）
+  bracePool: ['天后·海晏定瀾珠'],
+  ringPool: [],
+  gearQty: {},
+  fxAlloc: null,
   warehouse: [
     {
       id: 'ng_init_1', name: '破戟', q: '靈韻', equipped: true, inPool: true, locked: false,
@@ -1124,6 +1257,9 @@ function normalizeWarehouseStats(stateObj) {
   if (!stateObj || !Array.isArray(stateObj.warehouse)) return stateObj;
   for (const ng of stateObj.warehouse) {
     if (ng.name === '逢虛' && ng.fengxu === undefined) ng.fengxu = true; // 逢虛天生6點隨機,舊存檔自動標記特殊位置
+    if (!Array.isArray(ng.elems)) ng.elems = ['金', '金', '火', '火', '木'];
+    while (ng.elems.length < 5) ng.elems.push('金');
+    if (ng.elems.length > 5) ng.elems = ng.elems.slice(0, 5);
     if (!Array.isArray(ng.stats)) ng.stats = [];
     while (ng.stats.length < NG_SUB_COUNT) {
       ng.stats.push(['無', 0]);
@@ -1157,10 +1293,10 @@ function loadInitialState() {
       if (parsed && parsed.B11 && !BOSS_PRESETS[parsed.B11]) {
         parsed.B11 = '六道冥途·苦海';
       }
-      return migrateLegacyBonusTraits(normalizeWarehouseStats(deepMerge(structuredClone(DEFAULT_STATE), parsed)));
+      return migrateGearPools(migrateLegacyBonusTraits(normalizeWarehouseStats(deepMerge(structuredClone(DEFAULT_STATE), parsed))));
     }
   } catch (e) {}
-  return normalizeWarehouseStats(structuredClone(DEFAULT_STATE));
+  return migrateGearPools(normalizeWarehouseStats(structuredClone(DEFAULT_STATE)));
 }
 
 let S = loadInitialState();
@@ -1219,6 +1355,10 @@ function collectInputWarnings() {
   duplicateNames(SMALL_TRAIT_FIELDS.filter(k => S.C34 === '無' || !k.startsWith('FLEX')).map(k => S[k])).forEach(name => {
     warnings.push({ key: 'dup-small-trait-' + name, text: `小特質重複：「${name}」被選擇多次，請改成不同小特質。`, fields: SMALL_TRAIT_FIELDS.filter(k => S[k] === name) });
   });
+  const uniqueEquippedGear = Object.values(S.curEquip || {}).filter(x => x && !x.includes('百煉') && !x.includes('紫裝'));
+  duplicateNames(uniqueEquippedGear).forEach(name => {
+    warnings.push({ key: 'dup-equip-' + name, text: `身上穿戴獨珍重複：「${name}」不能同時穿戴兩件，請調整裝備部位。` });
+  });
   PANEL_RANGE_CHECKS.forEach(([k, label, min, max]) => {
     const v = safeNum(S[k], NaN);
     if (!isFinite(v) || v < min || v > max) {
@@ -1265,9 +1405,13 @@ function savePreset(slot) {
 function loadPreset(slot) {
   const raw = localStorage.getItem('nsh_v311_preset_' + slot);
   if (!raw) { showToast(`配置 ${slot} 尚未存檔`); return; }
-  S = migrateLegacyBonusTraits(normalizeWarehouseStats(deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(raw))));
-  renderAll();
-  showToast(`已讀取配置 ${slot}`);
+  try {
+    S = migrateGearPools(migrateLegacyBonusTraits(normalizeWarehouseStats(deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(raw)))));
+    renderAll();
+    showToast(`已讀取配置 ${slot}`);
+  } catch (err) {
+    showToast(`配置 ${slot} 存檔損毀，無法讀取`);
+  }
 }
 
 function switchTab(id, btn) {
@@ -1302,29 +1446,66 @@ function formatAlloc(alloc) {
   if (!alloc) return '';
   return ELEM_TYPES.filter(e => alloc[e] > 0).map(e => alloc[e] + e).join('');
 }
+function parseAllocStr(str) {
+  if (!str) return null;
+  const out = { '金': 0, '木': 0, '火': 0, '水': 0, '土': 0 };
+  const re = /(\d+)([金木火水土])/g;
+  let m, any = false;
+  while ((m = re.exec(str)) !== null) { out[m[2]] = parseInt(m[1], 10); any = true; }
+  return any ? out : null;
+}
+// fxAlloc 鎖定指紋：佩戴 6 顆的「名稱＋各自五行點數結構＋品質」排序串（不只名稱；
+// 手動改單顆五行、切配置、匯入 JSON 後指紋不符即自動失效，不沿用過期分配）
+function fxSixKey(six) {
+  return (six || []).map(ng => {
+    const cnt = ELEM_TYPES.map(e => (ng.elems || []).filter(x => x === e).length).join(',');
+    return `${ng.name}|${ng.q || ''}|${cnt}|${isFengxuNg(ng) ? 'fx' : ''}`;
+  }).sort().join(';;');
+}
+// 有效等級組 key（第三波防呆1）：（金等級、是否三火、木等級）。
+// 火在一/二級間不影響 K13（AB28 只有三火給係數），併入同組；金/木等級與三火与否決定全部周天係數。
+function fxEffKey(counts) {
+  return [ztTierLevel(counts['金']), (counts['火'] || 0) >= 12 ? 3 : 0, ztTierLevel(counts['木'])].join('/');
+}
+// 同有效等級組內選代表的 comparator（取代 scoreOf 湊零頭）：同組 K13 恆相同，依序比
+// (1) 與目前面板現行 allocation 的 L1 距離最小（不無故跳變） (2) 水+土點數少者（不把點塞進零加成元素）
+// (3) allocation 字典序（金木火水土序列化）確保全域確定性。bestZhouTian 與尋優路徑共用。
+function fxAllocLex(a) { return ELEM_TYPES.map(e => String(a[e] || 0).padStart(2, '0')).join(','); }
+function fxVariantCmp(curAlloc) {
+  return (a, b) => {
+    const dist = x => {
+      if (!curAlloc || !x) return 0;
+      let d = 0;
+      for (const e of ELEM_TYPES) d += Math.abs((x[e] || 0) - (curAlloc[e] || 0));
+      return d;
+    };
+    const da = dist(a.allocation), db = dist(b.allocation);
+    if (da !== db) return da - db;
+    const wa = (a.allocation['水'] || 0) + (a.allocation['土'] || 0);
+    const wb = (b.allocation['水'] || 0) + (b.allocation['土'] || 0);
+    if (wa !== wb) return wa - wb;
+    const la = fxAllocLex(a.allocation), lb = fxAllocLex(b.allocation);
+    return la < lb ? -1 : (la > lb ? 1 : 0);
+  };
+}
 // 逢虛規則(使用者實測邏輯):特殊位置天生6點隨機,後台自動補缺口往最高輸出分配。
-// 枚舉6點全部分配,依(金,火,木)等級去重(水/土無輸出效果),同等級取總等級最高、
-// 最接近下一級的代表分配(例:固定8金12火 -> 4金2木;固定含2水2土1木 -> 4金2水/4金2土補出一級)。
-function enumerateFengxuVariants(fixedCounts, points) {
+// 第三波精確化：枚舉6點全部分配，依「有效等級組」（金等級、是否三火、木等級）去重——
+// 同組的所有分配 K13 完全相同（引擎周天係數只看金/木等級與是否三火；水/土零加成、一/二火同值），
+// 每組只留 1 筆代表進精算，但不同有效等級組各自保留（可同時湊出三金三火與三火三木時兩筆都留）。
+// 代表挑選改用 fxVariantCmp（與目前面板分配 L1 距離→水土點數→字典序），舊 scoreOf 湊零頭選代表已移除、不再影響任何選擇。
+function enumerateFengxuVariants(fixedCounts, points, curAlloc) {
   if (!points) return [{ allocation: null, counts: { ...fixedCounts } }];
   const byKey = new Map();
   const alloc = { '金': 0, '木': 0, '火': 0, '水': 0, '土': 0 };
-  const scoreOf = counts => {
-    let tierSum = 0, progress = 0;
-    for (const e of ELEM_TYPES) {
-      tierSum += ztTierLevel(counts[e]);
-      if (counts[e] < 12) progress += (counts[e] % 4) * (['金', '火', '木'].includes(e) ? 2 : 1);
-    }
-    return tierSum * 100 + progress;
-  };
+  const cmp = fxVariantCmp(curAlloc || null);
   const rec = (idx, left) => {
     if (idx === ELEM_TYPES.length - 1) {
       alloc[ELEM_TYPES[idx]] = left;
       const counts = {};
       for (const e of ELEM_TYPES) counts[e] = (fixedCounts[e] || 0) + alloc[e];
-      const key = [ztTierLevel(counts['金']), ztTierLevel(counts['火']), ztTierLevel(counts['木'])].join('/');
-      const cand = { allocation: { ...alloc }, counts, _score: scoreOf(counts) };
-      if (!byKey.has(key) || cand._score > byKey.get(key)._score) byKey.set(key, cand);
+      const key = fxEffKey(counts);
+      const cand = { allocation: { ...alloc }, counts };
+      if (!byKey.has(key) || cmp(cand, byKey.get(key)) < 0) byKey.set(key, cand);
       alloc[ELEM_TYPES[idx]] = 0;
       return;
     }
@@ -1353,16 +1534,20 @@ function calcZhouTianFromNgs(sixNgs, allocation) {
     counts, fixedCounts, fengxuPoints, allocation: allocation || null
   };
 }
-// 目前佩戴含逢虛時,枚舉分配以K13最高者為準(受尋優勾選限制時由尋優另行枚舉)
+// 目前佩戴含逢虛時,枚舉分配以K13最高者為準(受尋優勾選限制時由尋優另行枚舉)。
+// 第三波：同分（同有效等級組 K13 恆同分）改用與尋優共用的 fxVariantCmp tie-break，不再先枚舉先贏，
+// 確保兩條路徑同分必同結果；且以目前 S._ztAlloc 為距離基準，已選定的分配重算時距離=0、不會跳變。
 function bestZhouTianForEquipped(sixNgs) {
   const base = calcZhouTianFromNgs(sixNgs);
   if (!base.fengxuPoints) return base;
+  const curAlloc = parseAllocStr(S._ztAlloc);
+  const cmp = fxVariantCmp(curAlloc);
   let best = null, bestK13 = -Infinity;
-  for (const v of enumerateFengxuVariants(base.fixedCounts, base.fengxuPoints)) {
+  for (const v of enumerateFengxuVariants(base.fixedCounts, base.fengxuPoints, curAlloc)) {
     const zt = calcZhouTianFromNgs(sixNgs, v.allocation);
     let k13 = 0;
     try { k13 = calcEngine({ ...S, C39: zt.gold, C40: zt.fire, C41: zt.wood, ng: sixNgs.map(x => ({ name: x.name, q: x.q })) }, { _fast: true }).K13; } catch (e) {}
-    if (k13 > bestK13) { bestK13 = k13; best = zt; }
+    if (k13 > bestK13 + 1e-9 || (best && Math.abs(k13 - bestK13) <= 1e-9 && cmp(v, { allocation: best.allocation }) < 0)) { bestK13 = k13; best = zt; }
   }
   return best || base;
 }
@@ -1371,8 +1556,20 @@ function syncEquippedFromWarehouse() {
   const eq6 = (S.warehouse || []).filter(x => x.equipped).slice(0, 6);
   S.ng = eq6.map(x => ({ name: x.name, q: x.q }));
   while (S.ng.length < 6) S.ng.push({ name: '其他', q: '普通' });
-  const zt = bestZhouTianForEquipped(eq6);
+  // 第三波 fxAlloc 鎖定：指紋（名稱＋五行結構＋品質）相符時直接用鎖定分配算周天、不重挑；
+  // 指紋不符（改五行/切配置/匯入）自動失效清除、走 bestZhouTian 重挑。renderAll 反覆呼叫也不跳變。
+  let zt = null;
+  const fxKey = fxSixKey(eq6);
+  if (S.fxAlloc && S.fxAlloc.allocation && S.fxAlloc.key === fxKey) {
+    zt = calcZhouTianFromNgs(eq6, S.fxAlloc.allocation);
+    S._ztAllocLocked = true;
+  } else {
+    if (S.fxAlloc && S.fxAlloc.key !== fxKey) S.fxAlloc = null;
+    zt = bestZhouTianForEquipped(eq6);
+    S._ztAllocLocked = false;
+  }
   S._ztAlloc = zt.allocation ? formatAlloc(zt.allocation) : '';
+  S._ztCounts = zt.counts;
   S.C39 = zt.gold;
   S.C40 = zt.fire;
   S.C41 = zt.wood;
@@ -1560,8 +1757,8 @@ function calcEngine(st, ov = {}) {
   const AK24 = (C21 + Y22 > AF8) ? AK24cnt : 0;
   const Y23 = AD23 * (st.G29 === '攜' ? (46 + C57)/3 : 0) + AM37*(26 + 1.5*C57) + AK27*0.08*AD8;
   const Y25 = AD23*(AD34*500 + AD32 + 2*AD40*safeNum(st.G33)*((C25*0.1+20) + AK40*(C27*0.1+20)) + AD53*safeNum(st.G35) + AD48*(32*C57-454)*2/5*1.1)
-            + AK27*0.08*AB8 + AB24*AL2*AD25 + (AI48 ? (600+200*AI48)*2/3 : 0) + AD23*AD39 + (st.G43==='有'?1000:0)
-            + (st.G46==='有' ? AB8*0.05*safeNum(st.G47)*AD25 : 0) + C54*2; // 開山/化麟/同心不受團隊開關控制(Excel)
+            + AK27*0.08*AB8 + AB24*AL2*AD25 + (AI48 ? (600+200*AI48)*2/3 : 0) + AD23*AD39 + AD23*(st.G43==='有'?1000:0)
+            + AD23*(st.G46==='有' ? AB8*0.05*safeNum(st.G47)*AD25 : 0) + C54*2; // 2026-12-18拍板偏離Excel:開山拳(G43,+1000破防)與化麟·狂瀾(G46/G47)原在Excel總開關AD23括號外,現改包進AD23,團隊增益關閉(E8='關',AD23恆0)時完全歸零
 
   const K8 = AG8 / Math.max(AG8 + Math.max(AB8 - C18 - Y25, 0), 1) - 0.1;
   const K9 = AH8 / Math.max(AH8 + Math.max(AD8 - C20 - Y23, 0), 1);
@@ -1583,13 +1780,14 @@ function calcEngine(st, ov = {}) {
             + 160*((AI45===0?1:0)-1) + AM53 + AM47*(st.C48==='淩雲'?1:0) + AB24*AL4*AD25 + AG30*1800*C86 + (AM50>0?350:0) + AM54 + C53 + C54*AK42;
 
   const Y5  = Y6 + AD23*(safeNum(st.G15) + AK44*(0.05 + 0.01*(st.C56==='相思門'?1:0)) + 0.02*AD48*2/5 + AD54) + 0.02*AB56 + 0.06*AK26 + AB51*0.02 + 0.03*AB55 + 0.01*AM41;
-  const Y15 = 1 + 0.04*AK32 + 0.02*AB56 + 0.06*AK26 // 向天歌元素+4%入戰重套(Excel Y15漏此項,只在Y16分母剝面板會變負收益) + AD23*AD46*0.28*13/50 + AD23*AD48*0.02*2/5 + 0.03*AB55 + 0.02*AB51 + 0.01*AM41;
+  const Y15 = Y16 + 0.02*AB56 + 0.06*AK26 + AD23*AD46*0.28*13/50 + AD23*AD48*0.02*2/5 + 0.03*AB55 + 0.02*AB51 + 0.01*AM41; // 同步Y16(含向天歌/破戟/蕩江鬥·火),避免分母剝面板卻未加回或fnPctEl減出<1
   const Y7  = AG25 + (AB27===0.8 ? 0.2*C88 : (AB27===1 ? 0.27*C88 : 0)) + AD23*(AD28 + AD41 + AD47*12/60*0.017 + AD52*0.069 + AD43) + 0.074*AM38 + 0.03*AK53*AB23 + AG29*0.12*C87 + 0.06*AI50 + 0.1*AM25;
   const Y9  = C16 + AG51*(C17 + AI42 + (AM51===0?0:750) + (AM49>0?500:0) + AM30/0.032*(15.5*C57+256)*24/30 + AM36*C84*1000 + AM52 + (AM50===2?500:0) + AM43*600) + AG31 + AG35*400*C60;
   const Y10 = C15 < 10000 ? C15 : 0;
-  const Y11 = C15 + AD23*(safeNum(st.G16) + AD31 + AD36*2 + (300+3*C57)*1.1*AD35 + AD38*880 + (345+C57*4)*AD37*1.1 + AD30) + AB53*900*15/18 + 1500*AD34 + AM48*(90+7*C57) + 800*AI50;
+  const Y11 = C15 + AD23*(safeNum(st.G16) + AD31 + AD36*2 + (300+3*C57)*1.1*AD35 + AD38*880 + (345+C57*4)*AD37*1.1 + AD30) + AB53*900*15/18 + AD23*1500*AD34 + AM48*(90+7*C57) + 800*AI50; // 2026-12-18拍板偏離Excel:清風·華筵(AD34,+1500首領克制)原在Excel總開關AD23括號外,現改包進AD23,關增益時歸零
   const Y8  = Y9 + Y10*AB24 + Y11*AB23;
 
+  // TODO(待遊戲內實測確認):寒光凌刃(AK52)目前照原版Excel只進Y12元素增傷+6%,不進Y13內外攻增傷與最終增傷區;實測若顯示有最終增傷成分再另行修正
   const Y12 = 1 + AG26 + AB54 + AD23*(AD54*AB23 + AD42 + 0.5*AB23*(st.G12==='是'?1:0)) + 0.05*AK25*C83 + 0.06*AK52 + AB28*(0.08 - 0.5/C79) + AG32*(0.011 + 0.014*C80) + AG34*0.03*C91 + AG37*AB25 + AG38*0.02 + (AI48?(0.02+0.01*AI48)*2/3:0) + AM24;
   const Y13 = 1 + AG26 + AB54 + AD23*(AD54*AB23 + AD42) + 0.05*AK25*C83 + AB28*(0.08 - 0.5/C79) + AG32*(0.011 + 0.014*C80) + AG34*0.03*C91 + AG37*AB26 + AG38*0.02 + (AI48?(0.02+0.01*AI48)*2/3:0) + AM24;
 
@@ -1628,6 +1826,10 @@ function calcEngine(st, ov = {}) {
   const critDiff = totalCrit - AE8;
   const rawK10 = critDiff <= 0 ? 0 : 115 * critDiff / Math.max(critDiff + AJ8, 1) / 100;
   // 弈策(開+首領):65%只是轉化門檻,會心率不封頂(實測2026-12-11三次240秒實際會心率67.9/66.8/67.2%);超過65%門檻的會心(含海晏轉入)轉攻擊/元素;建築目標AB35=0維持不轉化
+  // TODO(弈策口徑待打樁定案,2026-12-18):現行=A2(不封頂+溢出轉化進傷害池,12/11實測版,暫時維持)
+  //   A3=封頂65%+轉化:把本行K10上限1改為(1-0.35*AB35),並同步改下方calcBasePool內cr的上限;轉化區塊(yiceCritStart/overflowCrit/yiceAtk/yiceElem)保留不動
+  //   A1=Excel純封頂無轉化:同A3改上限,再把轉化區塊的yiceAtk/yiceElem恆設0(主公式與calcBasePool各一份)
+  //   三案共用同一切換點:K10上限與轉化開關;金周天5%(0.05*AB27)一律在上限截斷前先加、只加一次,切換時勿重複加
   const K10 = Math.min(Math.max(rawK10 + 0.05 * AB27, 0), 1);
   const yiceCritStart = AB35 === 1 ? 0.65 : 1;
   const targetFormulaCrit = Math.max(yiceCritStart - 0.05 * AB27, 0);
@@ -1641,8 +1843,10 @@ function calcEngine(st, ov = {}) {
   const yiceAtk  = (AB35 === 1 && chooseAtk)  ? rawConvAtk  : 0;
   const yiceElem = (AB35 === 1 && !chooseAtk) ? rawConvElem : 0;
 
-  const Y30 = Math.max((effY8 + (C14 / Y6 + effY26 + yiceAtk) * Y5 - AC8 + Y28) * effK8 * Y13, 0);
-  const Y31 = Math.max((C19 / Y16 + effY27 + yiceElem) * Y15 * effK9 * Y12, 0);
+  const stripY6 = ov.panelY6 || Y6;
+  const stripY16 = ov.panelY16 || Y16;
+  const Y30 = (effY8 + (C14 / stripY6 + effY26 + yiceAtk) * Y5 - AC8 + Y28) * effK8 * Y13; // 2026-12-18:依規則拿掉整條公式最外層Math.max(...,0)(Excel Y30/Y31原式亦無外層包覆),子項防負數不動
+  const Y31 = (C19 / stripY16 + effY27 + yiceElem) * Y15 * effK9 * Y12;
   const Y32 = Math.max(Y30 + Y31, 1);
   const K12 = Y31 / Y32;
 
@@ -1663,7 +1867,7 @@ function calcEngine(st, ov = {}) {
   const K15 = Math.max(AD8 - Y23, 0);
 
   if (ov._fast) {
-    return { K8: effK8, K9: effK9, K10, K11, K12, K13 };
+    return { K8: effK8, K9: effK9, K10, K11, K12, K13, Y6, Y16 };
   }
 
   const calcBasePool = (dH, dC, dHs) => {
@@ -1678,7 +1882,7 @@ function calcEngine(st, ov = {}) {
     const tCrit = (C22 / (1 + 0.06 * AK30) + Y24 + dC) * Y14 + hConv;
     const cDiff = tCrit - AE8;
     const rCrit = cDiff <= 0 ? 0 : 115 * cDiff / Math.max(cDiff + AJ8, 1) / 100;
-    const cr = Math.min(Math.max(rCrit + 0.05 * AB27, 0), 1); // 65%為轉化門檻,會心率不封頂(與主公式同步)
+    const cr = Math.min(Math.max(rCrit + 0.05 * AB27, 0), 1); // 65%為轉化門檻,會心率不封頂(與主公式K10同步;弈策A1/A3定案時此行上限須與K10同步改為1-0.35*AB35,見K10上方TODO)
     const ovCrit = AB35 === 1 ? Math.max(cDiff - reqCritDiff, 0) : 0;
 
     const cAtk = yOvHit * 2 + ovCrit * 1.667;
@@ -1687,8 +1891,8 @@ function calcEngine(st, ov = {}) {
     const yAtk = (AB35 === 1 && useA)  ? cAtk : 0;
     const yEl  = (AB35 === 1 && !useA) ? cEl  : 0;
 
-    const y30 = Math.max((Y8 + (C14 / Y6 + Y26 + yAtk) * Y5 - AC8 + Y28) * K8 * Y13, 0);
-    const y31 = Math.max((C19 / Y16 + Y27 + yEl) * Y15 * K9 * Y12, 0);
+    const y30 = (Y8 + (C14 / stripY6 + Y26 + yAtk) * Y5 - AC8 + Y28) * K8 * Y13; // 與主公式Y30同步:2026-12-18拿掉最外層Math.max(...,0)
+    const y31 = (C19 / stripY16 + Y27 + yEl) * Y15 * K9 * Y12; // 與主公式Y31同步:同上
     const y32 = Math.max(y30 + y31, 1);
     const y33 = (1 - hr) * 0.5 + hr * (1 + (cr + Math.min(1 - cr, AI34) * AI61) * (C23_val + Y7 + dHs - 1));
     return y32 * y33;
@@ -2288,7 +2492,7 @@ function onWhElemChange(ngIdx, eIdx, val) {
 
 function addWarehouseNg() {
   S.warehouse.push({
-    id: 'ng_' + Date.now(),
+    id: 'ng_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     name: '破戟',
     q: '普通',
     equipped: false,
@@ -2322,11 +2526,46 @@ function renderOptimizerTab() {
   const poolWrap = document.getElementById('optNgPoolGrid');
   if (!slotsWrap || !poolWrap) return;
 
-  slotsWrap.innerHTML = EQUIP_SLOTS.map(sl => {
+  const poolSectionHtml = kind => {
+    const label = kind === 'brace' ? '手鐲共用池（自動任選 2 件）' : '戒指共用池（自動任選 2 件）';
+    const curA = kind === 'brace' ? S.curEquip.brace1 : S.curEquip.ring1;
+    const curB = kind === 'brace' ? S.curEquip.brace2 : S.curEquip.ring2;
+    const pool = getGearPool(S, kind);
+    const availToAdd = poolOptsUnion(kind).filter(o => o !== curA && o !== curB && !pool.includes(o));
+    return `
+      <div class="cand-slot-row">
+        <div class="cand-slot-head">
+          <span style="font-weight:700;color:#f8fafc">${label}</span>
+          ${availToAdd.length > 0 ? `
+            <select style="width:175px" onchange="if(this.value){addGearPoolItem('${kind}', this.value);}">
+              <option value="">+ 新增共用池裝備...</option>
+              ${availToAdd.map(o => `<option value="${o}">${o}</option>`).join('')}
+            </select>
+          ` : `<span style="font-size:14px;color:var(--muted)">已全選</span>`}
+        </div>
+        <div class="cand-chips">
+          <span class="chip base-chip">身上：${curA}／${curB}</span>
+          ${pool.map(c => `
+            <span class="chip">
+              <span>候補：${c}</span>
+              ${isBailianGear(c) ? `<span style="cursor:pointer;color:var(--gold);font-weight:700;margin-left:3px" title="百煉同款數量上限（點按切換 1/2）" onclick="toggleGearQty('${c}')">上限 ${getGearQty(S, c)}</span>` : ''}
+              <span style="cursor:pointer;color:var(--red);font-weight:700;margin-left:3px" onclick="removeGearPoolItem('${kind}', '${c}')">✕</span>
+            </span>
+          `).join('')}
+        </div>
+        <div style="font-size:13.5px;color:var(--muted)">共用池與身上 2 件合併枚舉無序配對（不分 1/2 槽）；獨珍上限 1 件、同系列獨珍互斥${SERIES_EXCLUSIVE ? '（開）' : '（關）'}；百煉點「上限」可切換同款 1/2 件。</div>
+      </div>
+    `;
+  };
+  const slotHtmlParts = [];
+  for (const sl of EQUIP_SLOTS) {
+    if (sl.key === 'brace2' || sl.key === 'ring2') continue;
+    if (sl.key === 'brace1') { slotHtmlParts.push(poolSectionHtml('brace')); continue; }
+    if (sl.key === 'ring1') { slotHtmlParts.push(poolSectionHtml('ring')); continue; }
     const baseItem = S.curEquip[sl.key];
     const cands = S.gearCandidates[sl.key] || [];
     const availToAdd = sl.opts.filter(o => o !== baseItem && !cands.includes(o));
-    return `
+    slotHtmlParts.push(`
       <div class="cand-slot-row">
         <div class="cand-slot-head">
           <span style="font-weight:700;color:#f8fafc">${sl.label}</span>
@@ -2347,8 +2586,9 @@ function renderOptimizerTab() {
           `).join('')}
         </div>
       </div>
-    `;
-  }).join('');
+    `);
+  }
+  slotsWrap.innerHTML = slotHtmlParts.join('');
 
   poolWrap.innerHTML = S.warehouse.map((ng, idx) => {
     const elStr = isFengxuNg(ng) ? '<span style="color:var(--gold);font-weight:700">逢虛6點自動</span>' : (ng.elems || []).map(e => `<span class="el-${e}" style="font-weight:700">${e}</span>`).join('');
@@ -2394,9 +2634,32 @@ function removeGearCandidate(slotKey, item) {
 
 function clearGearCandidates() {
   S.gearCandidates = {};
+  S.bracePool = [];
+  S.ringPool = [];
   renderOptimizerTab();
   saveState();
   showToast('已清空所有額外裝備候補');
+}
+
+// 第三波：共用池操作
+function addGearPoolItem(kind, item) {
+  const key = kind === 'brace' ? 'bracePool' : 'ringPool';
+  if (!Array.isArray(S[key])) S[key] = [];
+  if (!S[key].includes(item)) S[key].push(item);
+  renderOptimizerTab();
+  saveState();
+}
+function removeGearPoolItem(kind, item) {
+  const key = kind === 'brace' ? 'bracePool' : 'ringPool';
+  if (Array.isArray(S[key])) S[key] = S[key].filter(x => x !== item);
+  renderOptimizerTab();
+  saveState();
+}
+function toggleGearQty(name) {
+  if (!S.gearQty || typeof S.gearQty !== 'object') S.gearQty = {};
+  S.gearQty[name] = getGearQty(S, name) === 2 ? 1 : 2;
+  renderOptimizerTab();
+  saveState();
 }
 
 function toggleNgPool(idx, checked) {
@@ -2433,13 +2696,14 @@ function toggleAllNgCandidates(all) {
 }
 
 function setOptPreset(mode) {
-  const g = document.getElementById('optMust3Gold');
-  const f = document.getElementById('optMust3Fire');
-  const w = document.getElementById('optMust3Wood');
-  for (const id of ['optLvlGold', 'optLvlFire', 'optLvlWood']) { const el = document.getElementById(id); if (el) el.value = '3'; }
-  if (mode === '3g3f') { g.checked = true; f.checked = true; w.checked = false; }
-  else if (mode === '3g3w') { g.checked = true; f.checked = false; w.checked = true; }
-  else { g.checked = false; f.checked = false; w.checked = false; }
+  const gf = document.getElementById('optWlGF');
+  const fw = document.getElementById('optWlFW');
+  const gw = document.getElementById('optWlGW');
+  const free = document.getElementById('optWlFree');
+  if (!gf || !fw || !gw || !free) return;
+  if (mode === '3g3f') { gf.checked = true; fw.checked = false; gw.checked = false; free.checked = false; }
+  else if (mode === '3g3w') { gf.checked = false; fw.checked = false; gw.checked = true; free.checked = false; }
+  else { gf.checked = false; fw.checked = false; gw.checked = false; free.checked = true; }
   updateOptEstimate();
 }
 
@@ -2453,28 +2717,41 @@ function nCk(n, k) {
 }
 
 function updateOptEstimate() {
+  // 第三波池口徑：手鐲/戒指段以共用池無序對組數計（補回跨槽互搭組合），其餘 10 槽沿用 (1+候補數)
+  const pairCombosBrace = buildPairCombos(S.curEquip.brace1, S.curEquip.brace2, getGearPool(S, 'brace'), S).length;
+  const pairCombosRing = buildPairCombos(S.curEquip.ring1, S.curEquip.ring2, getGearPool(S, 'ring'), S).length;
   const gearCombos = EQUIP_SLOTS.reduce((acc, sl) => {
+    if (['brace1', 'brace2', 'ring1', 'ring2'].includes(sl.key)) return acc;
     const cands = (S.gearCandidates[sl.key] || []).filter(x => x !== S.curEquip[sl.key]);
     return acc * (1 + cands.length);
-  }, 1);
+  }, 1) * pairCombosBrace * pairCombosRing;
   const locked = S.warehouse.filter(x => x.locked);
   const unlocked = S.warehouse.filter(x => (x.inPool || x.locked) && !x.locked);
   const need = Math.max(6 - locked.length, 0);
   const ngCombos = nCk(unlocked.length, need);
   const total = gearCombos * ngCombos;
+  const gearUsed = Math.min(gearCombos, 20);
+  const stage2Est = gearUsed * ngCombos + 1;
 
   const txtEl = document.getElementById('optComboCountText');
   const hintEl = document.getElementById('optComboHintText');
-  if (txtEl) txtEl.textContent = `預計評估：${gearCombos.toLocaleString()} 裝備組合 × ${ngCombos.toLocaleString()} 內功組合 = ${total.toLocaleString()} 種搭配`;
+  if (txtEl) txtEl.textContent = `理論組合數：${gearCombos.toLocaleString()} 裝備組合 × ${ngCombos.toLocaleString()} 內功組合 = ${total.toLocaleString()} 種；第二關預估精算（Top-${gearUsed} 裝備 × 內功組合＋基準）約 ${stage2Est.toLocaleString()} 次`;
   if (hintEl) {
+    const wlNone = !document.getElementById('optWlFree')?.checked && !document.getElementById('optWlGF')?.checked && !document.getElementById('optWlFW')?.checked && !document.getElementById('optWlGW')?.checked;
     if (ngCombos === 0) {
       hintEl.textContent = '⚠️ 候選內功不足 6 顆，請至少勾選 6 顆候選內功';
       hintEl.style.color = 'var(--red)';
-    } else if (total > 150000) {
-      hintEl.textContent = '⚠️ 組合數超過 15 萬，建議鎖定 1~2 顆核心內功以加快速度';
+    } else if (wlNone) {
+      hintEl.textContent = '⚠️ 周天白名單三組全未勾且未選「不限」，執行尋優前請至少勾一組或切不限';
+      hintEl.style.color = 'var(--red)';
+    } else if (total > 2000000) {
+      hintEl.textContent = '⚠️ 理論組合數超過 200 萬硬保險，執行時將拒絕；請先鎖定內功或減少裝備候補';
+      hintEl.style.color = 'var(--red)';
+    } else if (stage2Est > 250000) {
+      hintEl.textContent = '組合數較大，執行時將先跳確認提示（分片執行、可中止），不會自動縮減 Top-K';
       hintEl.style.color = 'var(--gold)';
     } else {
-      hintEl.textContent = '全本地純數學引擎運算，通常 0.1～0.3 秒內完成';
+      hintEl.textContent = '全本地純數學引擎運算（分片執行，介面不凍結）；手鐲/戒指採共用池無序配對（會補回跨槽互搭的合法組合）；實際精算次數會再經周天白名單篩選（含逢虛精確枚舉）';
       hintEl.style.color = 'var(--muted)';
     }
   }
@@ -2483,7 +2760,47 @@ function updateOptEstimate() {
 
 // 特質優劣不在尋優選擇，改於第三頁「特質等效收益排行」呈現（使用者決定）。
 
-function runAutoOptimizer() {
+// ==================== 第二波重構：分片尋優／白名單／Top-K／基準第0筆 ====================
+let optCancelFlag = false;
+let optRunning = false;
+let lastOptRunInfo = null;
+function cancelAutoOptimizer() { if (optRunning) optCancelFlag = true; }
+function cloneStateForOpt(o) {
+  return (typeof structuredClone === 'function') ? structuredClone(o) : JSON.parse(JSON.stringify(o));
+}
+// 周天白名單判定（元素點數 counts 口徑，三級＝12 點）。
+// 第三參數 bypassFx：僅「逢虛寬鬆模式」開啟時傳 true，走安全旁路放行（含「必須含一木」）；
+// 精確模式（預設）傳 false，含逢虛組合以精確枚舉的 counts 與一般組合一樣受白名單剪枝。
+function optZtPass(zt, bypassFx, wl) {
+  if (bypassFx) return true;
+  const c = (zt && zt.counts) || {};
+  if (wl.mustWood && (c['木'] || 0) < 4) return false;
+  if (wl.free) return true;
+  const g = c['金'] || 0, f = c['火'] || 0, w = c['木'] || 0;
+  return !!((wl.gf && g >= 12 && f >= 12) || (wl.fw && f >= 12 && w >= 12) || (wl.gw && g >= 12 && w >= 12));
+}
+// 內功支配偵測（opt-in，預設關）：同名＋同品質＋同五行點數結構，六維 stats 全 >= 且至少一項 > 才算支配；
+// 逢虛一律排除；嚴禁跨名去重（掠時紋／嘯淩雲向量相同但特性與元素不同，跨名會誤刪）。
+function optFindDominated(pool, snap, baseRes) {
+  const dominated = new Set();
+  const groups = [];
+  const vecOf = ng => { const s = calcSixNgStats([ng], snap, baseRes); return [s.atk, s.kz, s.pf, s.el, s.crit, s.hit]; };
+  const elemKeyOf = ng => ELEM_TYPES.map(e => (ng.elems || []).filter(x => x === e).length).join(',');
+  const items = pool.filter(ng => !isFengxuNg(ng)).map(ng => ({ ng, vec: vecOf(ng), ek: elemKeyOf(ng) }));
+  for (const a of items) {
+    for (const b of items) {
+      if (a === b || dominated.has(b.ng.id)) continue;
+      if (a.ng.name !== b.ng.name || a.ng.q !== b.ng.q || a.ek !== b.ek) continue;
+      const allGe = a.vec.every((v, i) => v >= b.vec[i]);
+      const anyGt = a.vec.some((v, i) => v > b.vec[i]);
+      if (allGe && anyGt) { dominated.add(b.ng.id); groups.push({ kept: a.ng, dropped: b.ng }); }
+    }
+  }
+  return { dominated, groups };
+}
+
+async function runAutoOptimizer() {
+  if (optRunning) return;
   const dupEquipped = duplicateNames(S.warehouse.filter(x => x.equipped).map(x => x.name));
   if (dupEquipped.length) {
     validateInputs(false);
@@ -2494,119 +2811,202 @@ function runAutoOptimizer() {
     showToast('請先在第一頁勾選正好 6 顆「目前佩戴」內功，再執行尋優');
     return;
   }
-  const locked = S.warehouse.filter(x => x.locked);
-  const unlocked = S.warehouse.filter(x => (x.inPool || x.locked) && !x.locked);
+  const dupLocked0 = duplicateNames(S.warehouse.filter(x => x.locked).map(x => x.name));
+  if (dupLocked0.length) {
+    showToast(`⚠️ 必帶鎖定內功重複：「${dupLocked0[0]}」，無法同時佩戴同名內功`);
+    return;
+  }
+  // UI 參數先讀（快照前固定，避免執行途中改欄位影響結果）
+  const wl = {
+    gf: !!document.getElementById('optWlGF')?.checked,
+    fw: !!document.getElementById('optWlFW')?.checked,
+    gw: !!document.getElementById('optWlGW')?.checked,
+    free: !!document.getElementById('optWlFree')?.checked,
+    mustWood: !!document.getElementById('optWlMustWood')?.checked
+  };
+  if (!wl.free && !wl.gf && !wl.fw && !wl.gw) {
+    showToast('請至少勾選一組「目標周天白名單」，或勾選「不限（全自由）」再執行尋優');
+    return;
+  }
+  const mustFullHit = document.getElementById('optMustFullHit').checked;
+  const minElemPen = safeNum(document.getElementById('optMinElemPen').value) / 100;
+  const domEnabled = !!document.getElementById('optDomFilter')?.checked;
+  const fxLoose = !!document.getElementById('optFxLoose')?.checked;
+
+  // 快照：全程只用 snap 計算
+  const snap = cloneStateForOpt(S);
+  const locked = snap.warehouse.filter(x => x.locked);
+  const unlocked = snap.warehouse.filter(x => (x.inPool || x.locked) && !x.locked);
   const need = 6 - locked.length;
   if (need < 0 || unlocked.length < need) {
     showToast('候選內功不足 6 顆，請勾選更多候補內功');
     return;
   }
-
-  const slotLists = EQUIP_SLOTS.map(sl => {
-    const base = S.curEquip[sl.key];
-    const extra = (S.gearCandidates[sl.key] || []).filter(x => x !== base);
-    return { key: sl.key, items: [base, ...extra] };
-  });
-  const totalGearCount = slotLists.reduce((a, b) => a * b.items.length, 1);
+  const dupCurGear = duplicateNames(Object.values(snap.curEquip || {}).filter(x => x && !x.includes('百煉') && !x.includes('紫裝')));
+  // 第三波：手鐲/戒指改共用池無序對軸（bracePairs/ringPairs），其餘 10 槽維持單槽軸
+  const bracePairs = buildPairCombos(snap.curEquip.brace1, snap.curEquip.brace2, getGearPool(snap, 'brace'), snap);
+  const ringPairs = buildPairCombos(snap.curEquip.ring1, snap.curEquip.ring2, getGearPool(snap, 'ring'), snap);
+  const gearAxes = [];
+  for (const sl of EQUIP_SLOTS) {
+    if (sl.key === 'brace2' || sl.key === 'ring2') continue;
+    if (sl.key === 'brace1') { gearAxes.push({ keys: ['brace1', 'brace2'], items: bracePairs }); continue; }
+    if (sl.key === 'ring1') { gearAxes.push({ keys: ['ring1', 'ring2'], items: ringPairs }); continue; }
+    const base = snap.curEquip[sl.key];
+    const extra = (snap.gearCandidates[sl.key] || []).filter(x => x !== base);
+    gearAxes.push({ keys: [sl.key], items: [base, ...extra].map(x => [x]) });
+  }
+  const totalGearCount = gearAxes.reduce((a, b) => a * b.items.length, 1);
   const totalNgCount = nCk(unlocked.length, need);
-  if (totalGearCount * totalNgCount > 250000) {
-    showToast('組合總數超過 25 萬，請先「必帶鎖定」1~2 顆核心內功再執行');
+  const theoryTotal = totalGearCount * totalNgCount;
+  if (theoryTotal > 2000000) {
+    showToast(`理論組合數 ${theoryTotal.toLocaleString()} 超過 200 萬硬保險，請先鎖定內功或減少裝備候補再執行`);
     return;
   }
 
-  const t0 = performance.now();
-  const ztReq = {};
-  for (const [elem, chkId, lvlId] of [['金','optMust3Gold','optLvlGold'], ['火','optMust3Fire','optLvlFire'], ['木','optMust3Wood','optLvlWood']]) {
-    const chk = document.getElementById(chkId), lvl = document.getElementById(lvlId);
-    if (chk && chk.checked) ztReq[elem] = lvl ? safeNum(lvl.value, 3) : 3; // 勾選才限制(至少該等級),沒勾隨機湊最高
-  }
-  const mustFullHit = document.getElementById('optMustFullHit').checked;
-  const minElemPen = safeNum(document.getElementById('optMinElemPen').value) / 100;
-
-  const baseRes = calcEngine(S);
+  const baseRes = calcEngine(snap);
   const baseK13 = Math.max(baseRes.K13, 1);
-  const baseGearProf = calcSingleGearProfile(S.curEquip, S, baseRes);
-  const curEquippedNgs = S.warehouse.filter(x => x.equipped).slice(0, 6);
-  const baseNgStats = calcSixNgStats(curEquippedNgs, S, baseRes);
+  const baseGearProf = calcSingleGearProfile(snap.curEquip, snap, baseRes);
+  const curEquippedNgs = snap.warehouse.filter(x => x.equipped).slice(0, 6);
+  const baseNgStats = calcSixNgStats(curEquippedNgs, snap, baseRes);
 
-  const gearCombos = [];
-  const buildGearRec = (idx, curMap) => {
-    if (idx === slotLists.length) {
-      const names = Object.values(curMap).filter(x => !x.includes('百煉') && !x.includes('紫裝'));
-      if (new Set(names).size !== names.length) return; // 同名獨珍不可雙戴
-      const prof = calcSingleGearProfile(curMap, S, baseRes);
-      gearCombos.push({
-        equipMap: { ...curMap },
-        dAtk: prof.atk - baseGearProf.atk,
-        dKz: prof.kz - baseGearProf.kz,
-        dPf: prof.pf - baseGearProf.pf,
-        dEl: prof.el - baseGearProf.el,
-        dHs: prof.hs - baseGearProf.hs,
-        dCrit: prof.crit - baseGearProf.crit,
-        dHit: prof.hit - baseGearProf.hit,
-        dKzp: prof.kzp - baseGearProf.kzp,
-        dHsDmg: prof.hsDmg - baseGearProf.hsDmg,
-        extraPct: prof.extraPct - baseGearProf.extraPct,
-        haiyanCnt: prof.haiyanCnt
-      });
-      return;
-    }
-    const sl = slotLists[idx];
-    for (const item of sl.items) {
-      curMap[sl.key] = item;
-      buildGearRec(idx + 1, curMap);
-    }
+  // 支配去重（opt-in）：只縮小枚舉池，基準第 0 筆不受影響
+  let domInfo = { dominated: new Set(), groups: [] };
+  if (domEnabled) domInfo = optFindDominated(unlocked, snap, baseRes);
+  const unlockedEff = unlocked.filter(ng => !domInfo.dominated.has(ng.id));
+
+  // 上限提示制：不自動縮 Top-K，使用者確認才跑
+  const gearUsedEst = totalGearCount <= 20 ? totalGearCount : 20;
+  const stage2Est = gearUsedEst * nCk(unlockedEff.length, need) + 1;
+  if (totalGearCount > 250000 || stage2Est > 250000) {
+    const ok = confirm(`組合規模較大：\n理論組合數 ${theoryTotal.toLocaleString()}（裝備 ${totalGearCount.toLocaleString()} × 內功 ${totalNgCount.toLocaleString()}）\n第二關預估精算約 ${stage2Est.toLocaleString()} 次（Top-20 裝備 × 內功組合，通過周天篩選後會再減少，含逢虛展開會增加）\n將以分片方式執行、介面不會凍結，可隨時按「中止」。\n是否繼續？（取消可回去鎖定內功或減少候補）`);
+    if (!ok) { showToast('已取消尋優'); return; }
+  }
+
+  // 執行狀態 UI
+  optRunning = true;
+  optCancelFlag = false;
+  const OPT_CANCELLED = 'OPT_CANCELLED';
+  const runBtn = document.getElementById('optRunBtn');
+  const progWrap = document.getElementById('optProgressWrap');
+  const progBar = document.getElementById('optProgressBar');
+  const progText = document.getElementById('optProgressText');
+  if (runBtn) { runBtn.disabled = true; runBtn.style.opacity = '0.6'; }
+  if (progWrap) progWrap.style.display = 'block';
+  const setProgress = (phase, done, total) => {
+    const pct = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 100;
+    if (progBar) progBar.style.width = pct + '%';
+    if (progText) progText.textContent = `${phase}：${done.toLocaleString()} / ${total.toLocaleString()}（${pct}%）`;
   };
-  buildGearRec(0, {});
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  const t0 = performance.now();
 
-  const validNgCombos = [];
-  const chooseNgs = (start, chosen) => {
-    if (chosen.length === need) {
-      const six = [...locked, ...chosen];
-      if (duplicateNames(six.map(x => x.name)).length) return; // 同名內功不可同時佩戴
-      const ztBase = calcZhouTianFromNgs(six);
-      // 逢虛6點枚舉分配(去重後取Pareto前緣:等級全面不劣於他者才保留),受勾選等級限制
-      let variants = enumerateFengxuVariants(ztBase.fixedCounts, ztBase.fengxuPoints)
-        .map(v => calcZhouTianFromNgs(six, v.allocation))
-        .filter(zt => Object.entries(ztReq).every(([e, lvl]) => zt.levels[e] >= lvl));
-      variants = variants.filter(a => !variants.some(b => b !== a &&
-        b.levels['金'] >= a.levels['金'] && b.levels['火'] >= a.levels['火'] && b.levels['木'] >= a.levels['木'] &&
-        (b.levels['金'] > a.levels['金'] || b.levels['火'] > a.levels['火'] || b.levels['木'] > a.levels['木'])));
-      if (!variants.length) return;
-      const stSum = calcSixNgStats(six, S, baseRes);
-      for (const zt of variants) validNgCombos.push({
-        six,
-        zt,
-        ngTraits: six.map(x => ({ name: x.name, q: x.q })),
-        dAtk: stSum.atk - baseNgStats.atk,
-        dKz: stSum.kz - baseNgStats.kz,
-        dPf: stSum.pf - baseNgStats.pf,
-        dEl: stSum.el - baseNgStats.el,
-        dCrit: stSum.crit - baseNgStats.crit,
-        dHit: stSum.hit - baseNgStats.hit
-      });
-      return;
-    }
-    for (let i = start; i <= unlocked.length - (need - chosen.length); i++) {
-      chosen.push(unlocked[i]);
-      chooseNgs(i + 1, chosen);
-      chosen.pop();
-    }
-  };
-  chooseNgs(0, []);
-
-  const top5 = [];
-  let passedCount = 0;
-
-  for (const ngC of validNgCombos) {
-    const testSt = {
-      ...S,
-      C39: ngC.zt.gold,
-      C40: ngC.zt.fire,
-      C41: ngC.zt.wood,
-      ng: ngC.ngTraits
+  try {
+    // ---- 內功組合枚舉（白名單剪枝插入點：送精算前判定；逢虛旁路） ----
+    const validNgCombos = [];
+    const chooseNgs = (start, chosen) => {
+      if (chosen.length === need) {
+        const six = [...locked, ...chosen];
+        if (duplicateNames(six.map(x => x.name)).length) return; // 同名內功不可同時佩戴
+        const hasFx = six.some(isFengxuNg);
+        const ztBase = calcZhouTianFromNgs(six);
+        // 第三波逢虛精確化：enumerate 已依「有效等級組」去重（每組 1 筆代表，不同有效等級組各自保留），
+        // 不再做 Pareto 二次刪減（同組/跨組由第二關真 K13 精算決定）。
+        // 精確模式（預設）：含逢虛組合以精確 counts 受白名單剪枝；寬鬆模式：旁路放行。
+        const curAllocForFx = parseAllocStr(snap._ztAlloc);
+        let variants = enumerateFengxuVariants(ztBase.fixedCounts, ztBase.fengxuPoints, curAllocForFx)
+          .map(v => calcZhouTianFromNgs(six, v.allocation))
+          .filter(zt => optZtPass(zt, hasFx && fxLoose, wl));
+        if (!variants.length) return;
+        const stSum = calcSixNgStats(six, snap, baseRes);
+        for (const zt of variants) validNgCombos.push({
+          six,
+          zt,
+          ngTraits: six.map(x => ({ name: x.name, q: x.q })),
+          dAtk: stSum.atk - baseNgStats.atk,
+          dKz: stSum.kz - baseNgStats.kz,
+          dPf: stSum.pf - baseNgStats.pf,
+          dEl: stSum.el - baseNgStats.el,
+          dCrit: stSum.crit - baseNgStats.crit,
+          dHit: stSum.hit - baseNgStats.hit
+        });
+        return;
+      }
+      for (let i = start; i <= unlockedEff.length - (need - chosen.length); i++) {
+        chosen.push(unlockedEff[i]);
+        chooseNgs(i + 1, chosen);
+        chosen.pop();
+      }
     };
-    for (const gC of gearCombos) {
+    chooseNgs(0, []);
+
+    // ---- 裝備枚舉 ----
+    const gearCombos = [];
+    const buildGearRec = (idx, curMap) => {
+      if (idx === gearAxes.length) {
+        const names = Object.values(curMap).filter(x => !x.includes('百煉') && !x.includes('紫裝'));
+        if (new Set(names).size !== names.length) return; // 同名獨珍不可雙戴
+        const prof = calcSingleGearProfile(curMap, snap, baseRes);
+        gearCombos.push({
+          equipMap: { ...curMap },
+          dAtk: prof.atk - baseGearProf.atk,
+          dKz: prof.kz - baseGearProf.kz,
+          dPf: prof.pf - baseGearProf.pf,
+          dEl: prof.el - baseGearProf.el,
+          dHs: prof.hs - baseGearProf.hs,
+          dCrit: prof.crit - baseGearProf.crit,
+          dHit: prof.hit - baseGearProf.hit,
+          dKzp: prof.kzp - baseGearProf.kzp,
+          dHsDmg: prof.hsDmg - baseGearProf.hsDmg,
+          extraPct: prof.extraPct - baseGearProf.extraPct,
+          haiyanCnt: prof.haiyanCnt
+        });
+        return;
+      }
+      const ax = gearAxes[idx];
+      for (const item of ax.items) {
+        ax.keys.forEach((k, i) => { curMap[k] = item[i]; });
+        buildGearRec(idx + 1, curMap);
+      }
+    };
+    buildGearRec(0, {});
+
+    const resWrap = document.getElementById('optResultsContainer');
+    if (gearCombos.length === 0) {
+      const statsBadge0 = document.getElementById('optRunStatsBadge');
+      if (statsBadge0) statsBadge0.textContent = `理論組合 ${theoryTotal.toLocaleString()} ｜ 通過周天篩選 ${validNgCombos.length.toLocaleString()} 筆 ｜ 實際精算 0 次`;
+      if (resWrap) resWrap.innerHTML = `<div style="padding:20px;background:#10182b;border:1px solid var(--red);border-radius:8px;color:#fecaca">
+        <strong>沒有找到符合全部篩選條件的搭配！</strong><br/>
+        <span style="font-size:15px;color:var(--muted)">${dupCurGear.length ? `目前身上穿戴了重複獨珍「${dupCurGear[0]}」，且未提供替換候補；請先在第一頁調整裝備或新增其他候補。` : '建議嘗試放寬周天白名單或「實戰命中必滿 100%」，再重新執行尋優。'}</span>
+      </div>`;
+      return;
+    }
+
+    // ---- 固定基準第 0 筆（目前 12 件＋已裝配 6 顆，不受 Top-K／剪枝／終篩淘汰） ----
+    const forcedOutNgs = curEquippedNgs.filter(ng => !locked.some(l => l.id === ng.id) && !unlocked.some(u => u.id === ng.id));
+    const baselineNgC = {
+      six: curEquippedNgs,
+      zt: { gold: snap.C39, fire: snap.C40, wood: snap.C41, counts: calcZhouTianFromNgs(curEquippedNgs).counts, allocation: null },
+      ngTraits: curEquippedNgs.map(x => ({ name: x.name, q: x.q })),
+      dAtk: 0, dKz: 0, dPf: 0, dEl: 0, dCrit: 0, dHit: 0, _baseline: true
+    };
+    const pairEq = (m, k1, k2) => {
+      const a = [m[k1], m[k2]].slice().sort().join('|');
+      const b = [snap.curEquip[k1], snap.curEquip[k2]].slice().sort().join('|');
+      return a === b;
+    };
+    let baselineGear = gearCombos.find(g => EQUIP_SLOTS.every(sl => {
+      if (sl.key === 'brace1' || sl.key === 'brace2') return sl.key === 'brace2' ? true : pairEq(g.equipMap, 'brace1', 'brace2');
+      if (sl.key === 'ring1' || sl.key === 'ring2') return sl.key === 'ring2' ? true : pairEq(g.equipMap, 'ring1', 'ring2');
+      return g.equipMap[sl.key] === snap.curEquip[sl.key];
+    }));
+    if (!baselineGear) baselineGear = {
+      equipMap: { ...snap.curEquip },
+      dAtk: 0, dKz: 0, dPf: 0, dEl: 0, dHs: 0, dCrit: 0, dHit: 0, dKzp: 0, dHsDmg: 0, extraPct: 0,
+      haiyanCnt: baseGearProf.haiyanCnt
+    };
+
+    const evalPair = (ngC, gC) => {
+      const testSt = { ...snap, C39: ngC.zt.gold, C40: ngC.zt.fire, C41: ngC.zt.wood, ng: ngC.ngTraits };
       const ov = {
         _fast: true,
         dAtk: gC.dAtk + ngC.dAtk,
@@ -2618,85 +3018,210 @@ function runAutoOptimizer() {
         dHit: gC.dHit + ngC.dHit,
         dKzp: gC.dKzp,
         dHsDmg: gC.dHsDmg,
-        haiyanCnt: gC.haiyanCnt
+        haiyanCnt: gC.haiyanCnt,
+        panelY6: baseRes.Y6,
+        panelY16: baseRes.Y16
       };
       const sim = calcEngine(testSt, ov);
-      if (mustFullHit && sim.K11 < 0.9999) continue;
-      if (minElemPen > 0 && sim.K9 < minElemPen) continue;
-
-      passedCount++;
       const effK13 = sim.K13 * (1 + baseGearProf.extraPct + gC.extraPct) / (1 + baseGearProf.extraPct);
-      if (top5.length < 1 || effK13 > top5[top5.length - 1].effK13) {
-        top5.push({
-          effK13,
-          gainPct: effK13 / baseK13 - 1,
-          sim,
-          equipMap: gC.equipMap,
-          ngCombo: ngC,
-          deltas: ov, baseK13, basePanel: { C14:S.C14, C15:S.C15, C18:S.C18, C19:S.C19, C20:S.C20, C21:S.C21, C22:S.C22, C23:S.C23, C24:S.C24 }, baseEquip: { ...S.curEquip }, baseNgIds: curEquippedNgs.map(x => x.id), baseNgNames: curEquippedNgs.map(x => `[${x.q}] ${x.name}`), baseY6: baseRes.Y6, baseY16: baseRes.Y16, baseAK30: baseRes.AK30, applyTarget: S.B11 + '|' + S.M4
-        });
-        top5.sort((a, b) => b.effK13 - a.effK13);
-        if (top5.length > 1) top5.length = 1;
+      return { sim, effK13, ov };
+    };
+    const mkItem = (ngC, gC, ev) => ({
+      effK13: ev.effK13,
+      gainPct: ev.effK13 / baseK13 - 1,
+      sim: ev.sim,
+      equipMap: gC.equipMap,
+      ngCombo: ngC,
+      deltas: ev.ov, baseK13,
+      basePanel: { C14: snap.C14, C15: snap.C15, C18: snap.C18, C19: snap.C19, C20: snap.C20, C21: snap.C21, C22: snap.C22, C23: snap.C23, C24: snap.C24 },
+      baseEquip: { ...snap.curEquip },
+      baseNgIds: curEquippedNgs.map(x => x.id),
+      baseNgNames: curEquippedNgs.map(x => `[${x.q}] ${x.name}`),
+      baseY6: baseRes.Y6, baseY16: baseRes.Y16,
+      newY6: ev.sim.Y6, newY16: ev.sim.Y16,
+      baseAK30: baseRes.AK30,
+      applyTarget: snap.B11 + '|' + snap.M4 + '|' + snap.B8
+    });
+
+    let evalCount = 0;
+    const baseEv = evalPair(baselineNgC, baselineGear);
+    evalCount++;
+    const baselineItem = mkItem(baselineNgC, baselineGear, baseEv);
+    baselineItem._isBaseline = true;
+
+    // ---- 第一關：鬆弛初篩＋分桶 Top-20 ----
+    // 緩衝量：calcSixNgStats 單顆 hit 已含身法轉化 0.83*(1+AK37)（calcSixNgStats 內建），沿用同一口徑避免雙算；
+    // 握樞 (1+0.04*AK33) 在引擎只乘面板側 Y22（各組合相同、差值相消），不另乘入緩衝，避免重複計算已穿命中。
+    const singleHit = ng => calcSixNgStats([ng], snap, baseRes).hit;
+    const lockedHit = locked.reduce((a, ng) => a + singleHit(ng), 0);
+    const topHitSum = unlocked.map(singleHit).sort((a, b) => b - a).slice(0, need).reduce((a, b) => a + b, 0);
+    const hitBuffer = Math.max(lockedHit + topHitSum - baseNgStats.hit, 0);
+    let selectedGear = gearCombos;
+    let bucketInfo = null;
+    if (gearCombos.length > 20) {
+      const testSt0 = { ...snap };
+      const probeK11 = (gC, addHit) => {
+        const ov = {
+          _fast: true,
+          dAtk: gC.dAtk, dKz: gC.dKz, dPf: gC.dPf, dEl: gC.dEl, dHs: gC.dHs,
+          dCrit: gC.dCrit, dHit: gC.dHit + addHit, dKzp: gC.dKzp, dHsDmg: gC.dHsDmg,
+          haiyanCnt: gC.haiyanCnt, panelY6: baseRes.Y6, panelY16: baseRes.Y16
+        };
+        return calcEngine(testSt0, ov).K11;
+      };
+      const scored = [];
+      let done1 = 0;
+      for (const gC of gearCombos) {
+        const ev = evalPair(baselineNgC, gC);
+        evalCount++;
+        let deficit = 0;
+        if (ev.sim.K11 < 0.9999) {
+          if (hitBuffer <= 0 || probeK11(gC, hitBuffer) < 0.9999) deficit = Infinity;
+          else {
+            let lo = 0, hi = hitBuffer;
+            for (let it = 0; it < 24 && hi - lo > 0.5; it++) {
+              const mid = (lo + hi) / 2;
+              if (probeK11(gC, mid) >= 0.9999) hi = mid; else lo = mid;
+            }
+            deficit = hi;
+          }
+        }
+        scored.push({ gC, effK13: ev.effK13, K11: ev.sim.K11, deficit });
+        done1++;
+        if (done1 % 200 === 0) {
+          setProgress('第一關裝備初篩', done1, gearCombos.length);
+          await tick();
+          if (optCancelFlag) throw OPT_CANCELLED;
+        }
+      }
+      setProgress('第一關裝備初篩', gearCombos.length, gearCombos.length);
+      const byDmg = scored.slice().sort((a, b) => b.effK13 - a.effK13);
+      const bucket1Min = byDmg.length >= 8 ? byDmg[7].effK13 : (byDmg.length ? byDmg[byDmg.length - 1].effK13 : -Infinity);
+      const keyOf = gC => EQUIP_SLOTS.map(sl => gC.equipMap[sl.key]).join('|');
+      const picked = [];
+      const pickedKeys = new Set();
+      const take = (list, n) => {
+        let c = 0;
+        for (const s of list) {
+          if (c >= n) break;
+          const k = keyOf(s.gC);
+          if (pickedKeys.has(k)) continue;
+          pickedKeys.add(k); picked.push(s.gC); c++;
+        }
+      };
+      take(byDmg, 8); // 桶1 綜合高傷 ×8
+      take(scored.filter(s => s.K11 >= 0.9999).sort((a, b) => b.effK13 - a.effK13), 6); // 桶2 高命中穩健 ×6
+      take(scored.filter(s => s.K11 < 0.9999 && s.deficit <= hitBuffer && s.effK13 > bucket1Min).sort((a, b) => b.effK13 - a.effK13), 6); // 桶3 高傷微缺命中 ×6
+      if (picked.length < 20) take(byDmg, 20 - picked.length); // 不足額由綜合高傷依序遞補
+      selectedGear = picked.slice(0, 20);
+      bucketInfo = {
+        total: gearCombos.length, selected: selectedGear.length, hitBuffer,
+        b1: Math.min(8, byDmg.length),
+        b2: scored.filter(s => s.K11 >= 0.9999).length,
+        b3: scored.filter(s => s.K11 < 0.9999 && s.deficit <= hitBuffer && s.effK13 > bucket1Min).length,
+        selectedKeys: picked.map(gC => EQUIP_SLOTS.map(sl => gC.equipMap[sl.key]).join('|')),
+        scored: scored.map(s => ({ key: EQUIP_SLOTS.map(sl => s.gC.equipMap[sl.key]).join('|'), effK13: s.effK13, K11: s.K11, deficit: s.deficit }))
+      };
+    }
+
+    // ---- 第二關：Top-20（+基準）× 通過篩選內功，全配對精算（分片） ----
+    let bestItem = baselineItem;
+    let passedCount = 0;
+    const total2 = selectedGear.length * validNgCombos.length;
+    let done2 = 0;
+    let ngIdx = 0;
+    for (const ngC of validNgCombos) {
+      for (const gC of selectedGear) {
+        const ev = evalPair(ngC, gC);
+        evalCount++;
+        if (mustFullHit && ev.sim.K11 < 0.9999) continue;
+        if (minElemPen > 0 && ev.sim.K9 < minElemPen) continue;
+        passedCount++;
+        if (ev.effK13 > bestItem.effK13) bestItem = mkItem(ngC, gC, ev);
+      }
+      done2 += selectedGear.length;
+      ngIdx++;
+      if (ngIdx % 25 === 0 || ngIdx === validNgCombos.length) {
+        setProgress('第二關精算', Math.min(done2, total2), total2);
+        await tick();
+        if (optCancelFlag) throw OPT_CANCELLED;
       }
     }
-  }
 
-  const elapsed = Math.round(performance.now() - t0);
-  lastOptResults = top5;
+    const elapsed = Math.round(performance.now() - t0);
+    const top5 = [bestItem];
+    lastOptResults = top5;
+    lastOptRunInfo = {
+      theoryTotal, totalGearCount, totalNgCount,
+      validNgCount: validNgCombos.length,
+      validFxSixKeys: validNgCombos.filter(c => c.six.some(isFengxuNg)).map(c => c.six.map(x => x.id).join(',')),
+      fxGroupsBySix: (() => { const m = {}; for (const c of validNgCombos) { if (!c.six.some(isFengxuNg)) continue; const k = c.six.map(x => x.id).join(','); m[k] = (m[k] || 0) + 1; } return m; })(),
+      fxLoose,
+      pairCounts: { brace: bracePairs.length, ring: ringPairs.length },
+      evalCount, passedCount, hitBuffer,
+      baselineEffK13: baselineItem.effK13, baseK13,
+      bucketInfo,
+      selectedGearCount: selectedGear.length,
+      forcedOutNames: forcedOutNgs.map(x => x.name),
+      domGroups: domInfo.groups.length,
+      cancelled: false
+    };
 
-  const statsBadge = document.getElementById('optRunStatsBadge');
-  if (statsBadge) statsBadge.textContent = `已評估 ${(gearCombos.length * totalNgCount).toLocaleString()} 種 ｜ 通過篩選 ${passedCount.toLocaleString()} 種 ｜ 耗時 ${elapsed} ms`;
+    const statsBadge = document.getElementById('optRunStatsBadge');
+    if (statsBadge) statsBadge.textContent = `理論組合 ${theoryTotal.toLocaleString()} 種 ｜ 通過周天篩選 ${validNgCombos.length.toLocaleString()} 筆 ｜ 實際精算 ${evalCount.toLocaleString()} 次 ｜ 耗時 ${elapsed} ms`;
 
-  const resWrap = document.getElementById('optResultsContainer');
-  if (top5.length === 0) {
-    resWrap.innerHTML = `<div style="padding:20px;background:#10182b;border:1px solid var(--red);border-radius:8px;color:#fecaca">
-      <strong>沒有找到符合全部篩選條件的搭配！</strong><br/>
-      <span style="font-size:15px;color:var(--muted)">建議嘗試取消周天勾選、降低希望等級，或放寬「實戰命中必滿 100%」，再重新執行尋優。</span>
-    </div>`;
-    return;
-  }
+    const curNgIds = new Set(curEquippedNgs.map(x => x.id));
+    const fmtInt = v => Math.round(safeNum(v)).toLocaleString();
+    const fmtDelta = (v, digits = 0) => {
+      const n = safeNum(v);
+      const txt = digits ? Math.abs(n).toFixed(digits) : Math.abs(Math.round(n)).toLocaleString();
+      return (n >= 0 ? '+' : '-') + txt;
+    };
+    const runNotes = [];
+    if (forcedOutNgs.length) runNotes.push(`目前佩戴的 ${forcedOutNgs.map(x => `「${x.name}」`).join('、')} 不在內功池，已強制納入基準比較（第 0 筆）`);
+    if (domInfo.groups.length) runNotes.push(`支配去重已啟用：剔除 ${domInfo.groups.length} 顆被支配內功（${domInfo.groups.map(g => g.dropped.name).join('、')}，同名＋同品質＋同五行）`);
+    if (bucketInfo) runNotes.push(`第一關分桶：裝備 ${bucketInfo.total.toLocaleString()} 套 → Top-${bucketInfo.selected} 進第二關（命中緩衝量 ${Math.round(bucketInfo.hitBuffer)}）`);
+    if (bestItem._isBaseline) runNotes.push('目前配置即為最佳（基準第 0 筆勝出），無需更換');
+    const runNotesHtml = runNotes.length ? `<div style="padding:10px 12px;margin-bottom:10px;background:#10182b;border:1px solid var(--border);border-radius:8px;font-size:14.5px;color:var(--muted)">${runNotes.map(n => `<div>ℹ️ ${n}</div>`).join('')}</div>` : '';
 
-  const curNgIds = new Set(curEquippedNgs.map(x => x.id));
-  const fmtInt = v => Math.round(safeNum(v)).toLocaleString();
-  const fmtDelta = (v, digits = 0) => {
-    const n = safeNum(v);
-    const txt = digits ? Math.abs(n).toFixed(digits) : Math.abs(Math.round(n)).toLocaleString();
-    return (n >= 0 ? '+' : '-') + txt;
-  };
-  resWrap.innerHTML = top5.map((item, idx) => {
-    const baseEquip = item.baseEquip || S.curEquip;
-    const swappedGears = EQUIP_SLOTS.filter(sl => item.equipMap[sl.key] !== baseEquip[sl.key]);
-    const ztTags = [item.ngCombo.zt.gold, item.ngCombo.zt.fire, item.ngCombo.zt.wood].filter(x => x !== '無').join(' · ') || '無周天';
-    const d = item.deltas;
-    const basePanel = item.basePanel || S;
-    // delta 是還原後數值；顯示面板前後值時乘回面板倍率，與套用方案寫回方式一致
-    const panelDiffs = [
-      ['攻擊', basePanel.C14, d.dAtk * (item.baseY6 || 1)],
-      ['元素攻擊', basePanel.C19, d.dEl * (item.baseY16 || 1)],
-      ['破防', basePanel.C18, d.dPf],
-      ['忽視抗性', basePanel.C20, d.dHs],
-      ['命中', basePanel.C21, d.dHit],
-      ['會心', basePanel.C22, d.dCrit * (1 + 0.06 * (item.baseAK30 || 0))],
-      ['首領克制', basePanel.C15, d.dKz],
-      ['會心傷害', basePanel.C23, d.dHsDmg * 100, '%'],
-      ['首領克制%', basePanel.C24, d.dKzp * 100, '%']
-    ].filter(([, , delta]) => Math.abs(delta) >= 0.5);
-    const recNgIds = new Set(item.ngCombo.six.map(x => x.id));
-    const removedNgs = curEquippedNgs.filter(x => !recNgIds.has(x.id));
-    const addedNgs = item.ngCombo.six.filter(x => !curNgIds.has(x.id));
-    const ngSwapCount = Math.max(removedNgs.length, addedNgs.length);
-    const ngSwapLines = Array.from({ length: ngSwapCount }, (_, i) => {
-      const from = removedNgs[i] ? `[${removedNgs[i].q}] ${removedNgs[i].name}` : '（無）';
-      const to = addedNgs[i] ? `[${addedNgs[i].q}] ${addedNgs[i].name}` : '（無）';
-      return `<span class="pill gear-swap">內功：${from} ➔ ${to}</span>`;
-    }).join('');
-    const k13Delta = item.effK13 - (item.baseK13 || baseK13);
+    resWrap.innerHTML = runNotesHtml + top5.map((item, idx) => {
+      const baseEquip = item.baseEquip || snap.curEquip;
+      const swappedGears = EQUIP_SLOTS.filter(sl => item.equipMap[sl.key] !== baseEquip[sl.key]);
+      const ztTags = [item.ngCombo.zt.gold, item.ngCombo.zt.fire, item.ngCombo.zt.wood].filter(x => x !== '無').join(' · ') || '無周天';
+      const hasFx = item.ngCombo.six.some(isFengxuNg);
+      const d = item.deltas;
+      const basePanel = item.basePanel || snap;
+      const baseY6 = item.baseY6 || 1, newY6 = item.newY6 || baseY6;
+      const baseY16 = item.baseY16 || 1, newY16 = item.newY16 || baseY16;
+      const atkDelta = (safeNum(basePanel.C14) / baseY6 + d.dAtk) * newY6 - safeNum(basePanel.C14);
+      const elDelta  = (safeNum(basePanel.C19) / baseY16 + d.dEl) * newY16 - safeNum(basePanel.C19);
+      const panelDiffs = [
+        ['攻擊', basePanel.C14, atkDelta],
+        ['元素攻擊', basePanel.C19, elDelta],
+        ['破防', basePanel.C18, d.dPf],
+        ['忽視抗性', basePanel.C20, d.dHs],
+        ['命中', basePanel.C21, d.dHit],
+        ['會心', basePanel.C22, d.dCrit * (1 + 0.06 * (item.baseAK30 || 0))],
+        ['首領克制', basePanel.C15, d.dKz],
+        ['會心傷害', basePanel.C23, d.dHsDmg * 100, '%'],
+        ['首領克制%', basePanel.C24, d.dKzp * 100, '%']
+      ].filter(([, , delta]) => Math.abs(delta) >= 0.5);
+      const recNgIds = new Set(item.ngCombo.six.map(x => x.id));
+      const removedNgs = curEquippedNgs.filter(x => !recNgIds.has(x.id));
+      const addedNgs = item.ngCombo.six.filter(x => !curNgIds.has(x.id));
+      const ngSwapCount = Math.max(removedNgs.length, addedNgs.length);
+      const ngSwapLines = Array.from({ length: ngSwapCount }, (_, i) => {
+        const from = removedNgs[i] ? `[${removedNgs[i].q}] ${removedNgs[i].name}` : '（無）';
+        const to = addedNgs[i] ? `[${addedNgs[i].q}] ${addedNgs[i].name}` : '（無）';
+        return `<span class="pill gear-swap">內功：${from} ➔ ${to}</span>`;
+      }).join('');
+      const k13Delta = item.effK13 - (item.baseK13 || baseK13);
 
-    return `
+      return `
       <div class="rank-card ${idx === 0 ? 'rank-1' : ''}">
         <div class="rank-header">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="badge ${idx === 0 ? 'gold-badge' : ''}" style="font-size:15px">#${idx + 1} ${idx === 0 ? '最佳推薦' : '備選方案'}</span>
+            <span class="badge ${idx === 0 ? 'gold-badge' : ''}" style="font-size:15px">#${idx + 1} ${idx === 0 ? '最佳推薦' : '備選方案'}${item._isBaseline ? '（目前配置・基準）' : ''}</span>
             <strong style="font-size:18px;color:#f8fafc">K13：${(item.baseK13 || baseK13).toFixed(1)} ➔ ${item.effK13.toFixed(1)}</strong>
             <span class="${item.gainPct >= 0 ? 'pos' : 'neg'}" style="font-size:17px">(${fmtDelta(k13Delta, 1)}，${fmtSignedPct(item.gainPct)})</span>
           </div>
@@ -2704,11 +3229,14 @@ function runAutoOptimizer() {
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:15px;color:var(--muted);margin-bottom:6px">
-          <span>周天：<strong style="color:var(--gold)">${ztTags}</strong>${item.ngCombo.zt.allocation ? `（逢虛分配 ${formatAlloc(item.ngCombo.zt.allocation)}）` : ''}</span>
+          <span>周天：<strong style="color:var(--gold)">${ztTags}</strong>${item.ngCombo.zt.counts ? `（${ELEM_TYPES.map(e => e + (item.ngCombo.zt.counts[e] || 0)).join(' ')}）` : ''}${item.ngCombo.zt.allocation ? `（逢虛分配 ${formatAlloc(item.ngCombo.zt.allocation)}）` : ''}</span>
           <span>實戰命中：<strong style="color:${item.sim.K11>=0.9999?'var(--green)':'var(--gold)'}">${fmtPct(item.sim.K11)}</strong></span>
           <span>實戰會心：<strong style="color:#f8fafc">${fmtPct(item.sim.K10)}</strong></span>
           <span>元素穿透：<strong style="color:#f8fafc">${fmtPct(item.sim.K9)}</strong></span>
         </div>
+        ${hasFx ? (fxLoose
+          ? `<div style="font-size:14.5px;color:var(--gold);margin-bottom:6px">⚠ 含逢虛：周天顯示待校準，請以遊戲內實裝面板為準</div>`
+          : `<div style="font-size:14.5px;color:var(--muted);margin-bottom:6px">含逢虛：已以真實 K13 精確枚舉最佳分配（套用後鎖定，不再跳變）</div>`) : ''}
 
         <div class="diff-box">
           <div class="diff-title">與目前穿戴的差異</div>
@@ -2750,33 +3278,64 @@ function runAutoOptimizer() {
         </div>
       </div>
     `;
-  }).join('');
+    }).join('');
+  } catch (e) {
+    if (e === OPT_CANCELLED) {
+      if (lastOptRunInfo) lastOptRunInfo.cancelled = true;
+      showToast('已中止尋優（未產生新結果）');
+      return;
+    }
+    throw e;
+  } finally {
+    optRunning = false;
+    optCancelFlag = false;
+    if (runBtn) { runBtn.disabled = false; runBtn.style.opacity = ''; }
+    if (progWrap) progWrap.style.display = 'none';
+    if (progBar) progBar.style.width = '0%';
+  }
 }
 
 function applyOptimizerResult(idx) {
   const res = lastOptResults[idx];
   if (!res) return;
-  if (res.applyTarget && res.applyTarget !== S.B11 + '|' + S.M4) {
-    showToast('目標已變更，舊尋優結果失效，請重新執行尋優');
+  if (res.applyTarget && res.applyTarget !== S.B11 + '|' + S.M4 + '|' + S.B8) {
+    showToast('目標或職業已變更，舊尋優結果失效，請重新執行尋優');
     return;
   }
   const d = res.deltas;
-  // delta為還原後數值,寫回面板須乘回倍率,避免被Y6/Y16再除一次而縮水
-  S.C14 = Math.max(Math.round(safeNum(S.C14) + d.dAtk * (res.baseY6 || 1)), 0);
+  const baseY6 = res.baseY6 || 1, newY6 = res.newY6 || baseY6;
+  const baseY16 = res.baseY16 || 1, newY16 = res.newY16 || baseY16;
+  // delta為還原後數值,寫回面板須依新組合Y6/Y16倍率換算,確保套用後站街面板與K13精確一致
+  S.C14 = Math.max(Math.round((safeNum(S.C14) / baseY6 + d.dAtk) * newY6), 0);
   S.C15 = Math.max(Math.round(safeNum(S.C15) + d.dKz), 0);
   S.C18 = Math.max(Math.round(safeNum(S.C18) + d.dPf), 0);
-  S.C19 = Math.max(Math.round(safeNum(S.C19) + d.dEl * (res.baseY16 || 1)), 0);
+  S.C19 = Math.max(Math.round((safeNum(S.C19) / baseY16 + d.dEl) * newY16), 0);
   S.C20 = Math.max(Math.round(safeNum(S.C20) + d.dHs), 0);
   S.C21 = Math.max(Math.round(safeNum(S.C21) + d.dHit), 0);
   S.C22 = Math.max(Math.round(safeNum(S.C22) + d.dCrit * (1 + 0.06 * (res.baseAK30 || 0))), 0);
   S.C23 = Math.max(+(safeNum(S.C23) + d.dHsDmg * 100).toFixed(2), 0);
   S.C24 = Math.max(+(safeNum(S.C24) + d.dKzp * 100).toFixed(2), 0);
 
-  S.curEquip = { ...res.equipMap };
+  // 第三波槽位穩定：手鐲/戒指為共用池無序對，寫回時舊裝備優先留原格、新裝備補另一格，避免無意義對調
+  const newEquip = { ...res.equipMap };
+  for (const [k1, k2] of [['brace1', 'brace2'], ['ring1', 'ring2']]) {
+    const pair = [newEquip[k1], newEquip[k2]];
+    const old1 = S.curEquip[k1], old2 = S.curEquip[k2];
+    if (pair.includes(old1)) { newEquip[k1] = old1; newEquip[k2] = pair[0] === old1 ? pair[1] : pair[0]; }
+    else if (pair.includes(old2)) { newEquip[k2] = old2; newEquip[k1] = pair[0] === old2 ? pair[1] : pair[0]; }
+  }
+  S.curEquip = newEquip;
   const chosenIds = new Set(res.ngCombo.six.map(x => x.id));
   S.warehouse.forEach(ng => {
     ng.equipped = chosenIds.has(ng.id);
   });
+  // 第三波 fxAlloc 鎖定：套用含逢虛方案時，把尋優選定的 6 點分配連同指紋寫入，之後 sync 直接沿用、不重挑
+  if (res.ngCombo && res.ngCombo.zt && res.ngCombo.zt.allocation) {
+    const eq6 = S.warehouse.filter(x => x.equipped).slice(0, 6);
+    S.fxAlloc = { key: fxSixKey(eq6), allocation: { ...res.ngCombo.zt.allocation } };
+  } else if (res.ngCombo && !res.ngCombo.six.some(isFengxuNg)) {
+    S.fxAlloc = null;
+  }
   lastOptResults = [];
   syncEquippedFromWarehouse();
   renderAll();
@@ -2808,21 +3367,23 @@ function renderFormGrid(elId, defs) {
 }
 
 function onFieldChange(k, val, type) {
+  const prevVal = S[k];
   S[k] = type === 'num' ? (parseFloat(val) || 0) : (isNaN(val) || k==='C58' ? val : Number(val));
   if (k === 'B8') {
     const info = CLASS_INFO[S.B8];
     if (info) {
       S.C84 = +(info.cov * 100).toFixed(2);
-      S.C82 = S.B8 === '血河' ? 100 : 43;
-      S.G56 = S.B8 === '神相' ? +(S.G55 * info.cov).toFixed(2) : 40;
+      if (S.B8 === '血河') S.C82 = 100;
+      else if (prevVal === '血河') S.C82 = DEFAULT_STATE.C82;
+      if (S.B8 === '神相') S.G56 = +(S.G55 * info.cov).toFixed(2);
+      else if (prevVal === '神相') S.G56 = DEFAULT_STATE.G56;
     }
     // 職業切換後，清除不合新職業的專屬小特質並提示；下拉只剩通用+新職業專屬
     const _clearedTraits = normalizeSmallTraitsForProfession(S);
     if (_clearedTraits.length) showToast(`已清除不合${S.B8}的小特質：${[...new Set(_clearedTraits)].join('、')}`);
     renderAll();
-    // 職業切換後，內功倉庫的元素詞條選項與既有詞條一起同步
-    normalizeWarehouseElemStats();
-    renderWarehouseCard();
+    validateInputs(true);
+    return;
   }
   if (k === 'B11' && BOSS_PRESETS[S.B11]) {
     const p = BOSS_PRESETS[S.B11];
@@ -3085,6 +3646,15 @@ function renderTraitYieldTables() {
 function recalc() {
   validateInputs(false);
   saveState();
+  const flexDisabled = S.C34 !== '無';
+  ['FLEX1', 'FLEX2'].forEach(fk => {
+    const sel = document.getElementById('inp_' + fk);
+    if (sel) {
+      sel.disabled = flexDisabled;
+      const row = sel.closest('.form-row');
+      if (row) row.classList.toggle('buff-disabled', flexDisabled);
+    }
+  });
   const r = calcEngine(S);
 
   const badgeEl = document.getElementById('classTagBadge');
@@ -3092,7 +3662,9 @@ function recalc() {
   const ztBadge = document.getElementById('ztSummaryBadge');
   if (ztBadge) {
     const ztStr = [S.C39, S.C40, S.C41].filter(x => x && x !== '無').join(' · ') || '未湊出周天';
-    ztBadge.textContent = `當前周天：${ztStr}${S._ztAlloc ? `（逢虛分配 ${S._ztAlloc}）` : ''}`;
+    const cntStr = S._ztCounts ? `（${ELEM_TYPES.map(e => e + (S._ztCounts[e] || 0)).join(' ')}）` : '';
+    const fxStr = S._ztAlloc ? `（逢虛分配 ${S._ztAlloc}・${S._ztAllocLocked ? '已鎖定' : '自動'}）` : '';
+    ztBadge.textContent = `當前周天：${ztStr}${cntStr}${fxStr}`;
   }
   const mainHint = document.getElementById('mainAttrHint');
   if (mainHint) mainHint.textContent = `主屬性：${r.cls.mainAttr}`;
@@ -3173,25 +3745,47 @@ function recalc() {
     ['J56','攻擊%(%)', v=>r.fnPctAtk(v/100,0)], ['J57','克制%(%)', v=>(v/100)/r.Y35],
     ['J58','全技強%(%)', v=>r.fnAllSk(v/100,0)], ['J59','流派技強%(%)', v=>r.fnClsSk(v/100,0)]
   ];
-  document.getElementById('singleStatTable').innerHTML = `
-    <thead><tr><th>屬性</th><th>輸入值</th><th>收益</th></tr></thead>
-    <tbody>${singleDefs.map(([k,lbl,fn])=>`
-      <tr><td class="left">${lbl}</td>
-        <td><input type="number" step="0.1" style="width:75px" value="${S[k]}" oninput="S['${k}']=+this.value||0;recalc()"></td>
-        <td class="pos">${fmtPct(fn(safeNum(S[k])))}</td>
-      </tr>`).join('')}
-    </tbody>
-  `;
+  const singleTbl = document.getElementById('singleStatTable');
+  if (singleTbl) {
+    if (!singleTbl.tBodies.length || singleTbl.dataset.mainAttr !== r.cls.mainAttr) {
+      singleTbl.dataset.mainAttr = r.cls.mainAttr;
+      singleTbl.innerHTML = `
+        <thead><tr><th>屬性</th><th>輸入值</th><th>收益</th></tr></thead>
+        <tbody>${singleDefs.map(([k,lbl])=>`
+          <tr><td class="left">${lbl}</td>
+            <td><input id="inp_${k}" type="number" step="0.1" style="width:75px" value="${S[k]}" oninput="S['${k}']=+this.value||0;recalc()"></td>
+            <td id="val_${k}" class="pos"></td>
+          </tr>`).join('')}
+        </tbody>
+      `;
+    }
+    singleDefs.forEach(([k, , fn]) => {
+      const inp = document.getElementById('inp_' + k);
+      if (inp && document.activeElement !== inp) inp.value = S[k];
+      const cell = document.getElementById('val_' + k);
+      if (cell) cell.textContent = fmtPct(fn(safeNum(S[k])));
+    });
+  }
 
-  document.getElementById('multiStatInputs').innerHTML = [
+  const multiDefs = [
     ['J62','攻擊'],['J63','克制'],['J64','破防'],['J65','元素'],
     ['J66','會心'],['J67','命中'],['J68','忽視抗'],['J69','會心傷害(%)']
-  ].map(([k,lbl])=>`
-    <div class="form-row" style="margin-bottom:4px">
-      <label>${lbl}</label>
-      <input type="number" step="0.1" value="${S[k]}" oninput="S['${k}']=+this.value||0;recalc()">
-    </div>
-  `).join('');
+  ];
+  const multiWrap = document.getElementById('multiStatInputs');
+  if (multiWrap) {
+    if (!multiWrap.children.length) {
+      multiWrap.innerHTML = multiDefs.map(([k,lbl])=>`
+        <div class="form-row" style="margin-bottom:4px">
+          <label>${lbl}</label>
+          <input id="inp_${k}" type="number" step="0.1" value="${S[k]}" oninput="S['${k}']=+this.value||0;recalc()">
+        </div>
+      `).join('');
+    }
+    multiDefs.forEach(([k]) => {
+      const inp = document.getElementById('inp_' + k);
+      if (inp && document.activeElement !== inp) inp.value = S[k];
+    });
+  }
   const j70El = document.getElementById('j70Result');
   j70El.textContent = fmtSignedPct(r.j70);
   j70El.className = r.j70 >= 0 ? 'gold' : 'neg';
@@ -3204,16 +3798,31 @@ function recalc() {
     { key:'bel', lbl:r.cls.elem, fn: v=>r.C70*r.fnEl(v,0) }, { key:'pf', lbl:'破防', fn: v=>r.fnPf(v,0) },
     { key:'gg', lbl:'根骨', fn: v=>r.fnGg(v) }, { key:'nl', lbl:'耐力', fn: v=>r.fnNl(v) }
   ];
-  document.getElementById('substatRefTable').innerHTML = `
-    <thead><tr><th>詞條名稱</th><th>1詞條數值 / 收益</th><th>2詞條數值 / 收益</th><th>3詞條數值 / 收益</th><th>4詞條數值 / 收益</th></tr></thead>
-    <tbody>${subRows.map(sr=>`<tr>
-      <td class="left">${sr.lbl}</td>
-      ${[0,1,2,3].map(idx=>`<td>
-        <input type="number" style="width:58px" value="${S.sub[sr.key][idx]}" oninput="S.sub['${sr.key}'][${idx}]=+this.value||0;recalc()">
-        <span class="pos" style="margin-left:4px">${fmtPct(sr.fn(safeNum(S.sub[sr.key][idx])))}</span>
-      </td>`).join('')}
-    </tr>`).join('')}</tbody>
-  `;
+  const subTbl = document.getElementById('substatRefTable');
+  if (subTbl) {
+    const profKey = r.cls.mainAttr + '|' + r.cls.elem;
+    if (!subTbl.tBodies.length || subTbl.dataset.profKey !== profKey) {
+      subTbl.dataset.profKey = profKey;
+      subTbl.innerHTML = `
+        <thead><tr><th>詞條名稱</th><th>1詞條數值 / 收益</th><th>2詞條數值 / 收益</th><th>3詞條數值 / 收益</th><th>4詞條數值 / 收益</th></tr></thead>
+        <tbody>${subRows.map(sr=>`<tr>
+          <td class="left">${sr.lbl}</td>
+          ${[0,1,2,3].map(idx=>`<td>
+            <input id="inp_sub_${sr.key}_${idx}" type="number" style="width:58px" value="${S.sub[sr.key][idx]}" oninput="S.sub['${sr.key}'][${idx}]=+this.value||0;recalc()">
+            <span id="val_sub_${sr.key}_${idx}" class="pos" style="margin-left:4px"></span>
+          </td>`).join('')}
+        </tr>`).join('')}</tbody>
+      `;
+    }
+    subRows.forEach(sr => {
+      [0,1,2,3].forEach(idx => {
+        const inp = document.getElementById(`inp_sub_${sr.key}_${idx}`);
+        if (inp && document.activeElement !== inp) inp.value = S.sub[sr.key][idx];
+        const span = document.getElementById(`val_sub_${sr.key}_${idx}`);
+        if (span) span.textContent = fmtPct(sr.fn(safeNum(S.sub[sr.key][idx])));
+      });
+    });
+  }
 
   document.getElementById('debugPoolTable').innerHTML = `
     <thead><tr><th>乘區名稱</th><th>即時數值</th><th>乘區名稱</th><th>即時數值</th></tr></thead>
@@ -3232,9 +3841,11 @@ function recalc() {
 function exportConfig() {
   const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `${S.B11}_${S.B8}_尋優配置.json`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast('已匯出配置 JSON 檔案');
 }
 
@@ -3248,7 +3859,7 @@ function importConfig() {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        S = migrateLegacyBonusTraits(normalizeWarehouseStats(deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(reader.result))));
+        S = migrateGearPools(migrateLegacyBonusTraits(normalizeWarehouseStats(deepMerge(structuredClone(DEFAULT_STATE), JSON.parse(reader.result)))));
         renderAll();
         showToast('成功導入配置 JSON');
       } catch (err) { alert('JSON 格式錯誤：' + err.message); }
@@ -3261,7 +3872,7 @@ function importConfig() {
 function resetDefault() {
   if (!confirm('確定要恢復為 3.1.1 預設面板與內功倉庫嗎？')) return;
   localStorage.removeItem('nsh_v311_opt_state');
-  S = normalizeWarehouseStats(structuredClone(DEFAULT_STATE));
+  S = migrateGearPools(normalizeWarehouseStats(structuredClone(DEFAULT_STATE)));
   renderAll();
   showToast('已恢復 3.1.1 預設配置');
 }
