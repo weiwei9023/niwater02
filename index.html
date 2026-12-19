@@ -568,7 +568,7 @@
 <div class="header-bar">
   <div class="header-title">
     <span>逆水寒手遊 3.1.1｜DPS 收益與背包自動尋優模擬器</span>
-    <span class="badge green-badge" id="verBadge">版次 2026-12-19 17:40</span>
+    <span class="badge green-badge" id="verBadge">版次 2026-12-19 21:05</span>
     <span class="badge" id="classTagBadge">元素-潮生宮 · 爆發/群體</span>
     <span class="badge gold-badge" id="ztSummaryBadge">當前周天：三金 · 三火 · 一木</span>
   </div>
@@ -1655,7 +1655,9 @@ function calcEngine(st, ov = {}) {
   const AK35 = (hasSmall('烈焰槍') || st.B8 === '血河') ? 1 : 0; // 寒光凌刃屬元素增傷(AK52),非烈焰槍
   const AK36 = hasSmall('藏巧') ? 1 : 0; // Excel AK36=藏巧;雲中夢隱為防禦特質(效果未計),蕩群魔為AK48
   const AK37 = hasSmall('妙音入神') ? 1 : 0; // Excel AK37=妙音入神
-  const AK38 = hasSmall('劍心/孤鴻') ? 1 : 0; // Excel AK38=孤鴻影;向天歌僅AK32
+  const AK38 = hasSmall('孤鴻影') ? 1 : 0; // 2026-12-19修正2:Excel AK38=孤鴻影(獨立小特質),原誤綁「劍心/孤鴻」致身法→會心誤吃+0.6;
+  // 遊戲實測(修行面板逐點加點)身法→會心=1.6,帶劍心時+54身法僅+86會心(=floor(54*1.6)),2.2被排除。
+  // TODO(未驗證):孤鴻影本體是否真有身法→會心+0.6未經實測;目前特質清單無「孤鴻影」獨立選項(僅合併項劍心/孤鴻),此旗標恆0、+0.6段不生效。
   // 「屬性轉化與技強加成」手動開關已刪除，相關旗標固定 0；保留寒光凌刃(AK52)與職業自動技強(AK55/56)。
   const AK39 = 0, AK40 = 0, AK41 = 0, AK42 = 0, AK43 = 0, AK46 = 0;
   const AK44 = hasSmall('一線牽'), AK45 = hasSmall('役傀術') ? 1 : 0; // Excel AK45=役傀術,Y18建築+8%
@@ -1988,7 +1990,7 @@ function calcEngine(st, ov = {}) {
               + (C19/Y16 + Y27 + yiceElem + E)*Y15*(AH8/Math.max(AH8 + Math.max(AD8 - C20 - Y23 - F, 0), 1))*(Y12 + G);
     return num / Y32 - 1;
   };
-  const fnSf = (X, Y) => (1+fnCrit(1.6*X + 0.6*X*AK38, Y)) * (1+fnHit(X*0.83*(1+AK37), Y)) * (1+fnEl(X*1.07*AK36, Y)) - 1;
+  const fnSf = (X, Y) => (1+fnCrit(1.6*X + 0.6*X*AK38, Y)) * (1+fnHit(X*0.833*(1+AK37), Y)) * (1+fnEl(X*1.07*AK36, Y)) - 1; // 身法→會心基礎1.6(+0.6僅孤鴻影AK38)、身法→命中基礎0.833(2026-12-19修正2/3)
   const fnQh = (X) => fnAll(X*14/3, 0, X*2, 0, 0, 0, 0);
   const fnGg = (X) => fnAll(X*AK39*1.65, 0, X*2*AK40, 0, (AK43+AK46)*1.07*X, 0, 0);
   const fnNl = (X) => (1+fnAll(X*AK41*1.65, 0, 0, 0, 0, 0, 0)) * (1+fnCrit(X*AK42, 0)) - 1;
@@ -2252,14 +2254,16 @@ function calcSingleGearProfile(equipMap, st, ctx) {
 
   const extraPct = (safeNum(st.S56) / 100) * cnt('雲皎·蜃影鳴環·一三九') + (safeNum(st.S57) / 100) * (cnt('朱顏·卻火神翎·一四一·身法') + cnt('朱顏·卻火神翎·一四一·幸運'));
 
+  // 2026-12-19修正3：主屬性轉換比照修行面板實測「同來源加總×係數後無條件捨去(floor)」——裝備 profile 轉換加總後 floor 一次；
+  // 身法→命中基礎係數 0.83→0.833（AK37 倍率邏輯不動）；身法→會心基礎 1.6（+0.6 僅孤鴻影 AK38，見 calcEngine 旗標）。
   return {
-    atk: AD + 14/3*AL + AK*1.65*AK41 + AJ*1.65*AK39 + wT.a,
+    atk: AD + Math.floor(14/3*AL + AK*1.65*AK41 + AJ*1.65*AK39) + wT.a,
     kz: AI*AB23 + AA + bldgKz*AB24,
-    pf: AC + AL*2 + AJ*2*AK40,
-    el: AG + AM*1.07*AK36 + AJ*1.07*(AK43||0) + wT.e,
+    pf: AC + Math.floor(AL*2 + AJ*2*AK40),
+    el: AG + Math.floor(AM*1.07*AK36 + AJ*1.07*(AK43||0)) + wT.e,
     hs: AB,
-    crit: AE + AK*AK42 + AM*(1.6 + 0.6*AK38),
-    hit: AF + AM*(0.83 + 0.83*AK37),
+    crit: AE + Math.floor(AK*AK42 + AM*(1.6 + 0.6*AK38)),
+    hit: AF + Math.floor(AM*(0.833 + 0.833*AK37)),
     kzp: (setKzp + synKzp) * AB23,
     hsDmg: AH,
     extraPct,
@@ -2268,28 +2272,45 @@ function calcSingleGearProfile(equipMap, st, ctx) {
   };
 }
 
+// 熔甲特性伴隨 flat（2026-12-19 修正1）：遊戲原文「提高4%元素傷害與650忽視抗性／提高4%內外功傷害與2000破防」二選一（靈韻 845／2600）。
+// 主引擎 Y12/Y13 只進 4%/5% 增傷百分比，flat 原僅存在第三頁 ngYields 試算列；基準面板總值已含基準熔甲的 flat（站街常駐），
+// 故 flat 只在換裝 delta 層以「候選 flat − 基準 flat」補入，不進 calcEngine 核心（避免重複計）。
+// 選邊與主引擎 AB25/AB26 同判準：1200*K8 > 750*K9 → 內外功邊（AB26=1，破防）；否則元素邊（AB25=1，忽視）。
+function calcRongjiaFlat(six, K8, K9) {
+  const rj = (six || []).find(x => x && x.name === '熔甲');
+  if (!rj) return { pf: 0, hs: 0 };
+  const inner = 1200 * K8 > 750 * K9;
+  if (rj.q === '靈韻') return inner ? { pf: 2600, hs: 0 } : { pf: 0, hs: 845 };
+  return inner ? { pf: 2000, hs: 0 } : { pf: 0, hs: 650 };
+}
+
 function calcSixNgStats(ngItems, st, ctx) {
   const cls = CLASS_INFO[st.B8] || CLASS_INFO['滄瀾'];
   const C70 = safeNum(st.C70);
   const { AB23, AK36, AK37, AK38, AK39, AK40, AK41, AK42 } = ctx;
   let atk=0, kz=0, pf=0, el=0, crit=0, hit=0;
   for (const ng of ngItems) {
+    // 2026-12-19修正3：主屬性轉換（力量/身法/根骨/耐力）比照修行面板實測——同來源（每顆內功）加總×係數後無條件捨去(floor)一次再併入總和；
+    // 註：實測證據定死的是「同來源加總後 floor」，逐顆 floor 為待驗假設（TODO）。大小攻 0.5 均攤與流派元素 C70 倍率屬定義性換算，不在此 floor 範圍。
+    // 身法→命中基礎係數 0.833（AK37 倍率邏輯不動）；身法→會心基礎 1.6（+0.6 僅孤鴻影 AK38）。
+    let cAtk=0, cPf=0, cCrit=0, cHit=0, cEl=0;
     for (const [k, vRaw] of (ng.stats || [])) {
       const v = safeNum(vRaw);
       if (!v || k === '無') continue;
       if (k === '攻擊') atk += v;
       else if (k === '大小攻') atk += 0.5 * v;
-      else if (k === cls.mainAttr) { atk += (14/3)*v; pf += 2*v; }
-      else if (k === '身法') { crit += (1.6 + 0.6*AK38)*v; hit += 0.83*(1 + AK37)*v; el += 1.07*AK36*v; }
+      else if (k === cls.mainAttr) { cAtk += (14/3)*v; cPf += 2*v; }
+      else if (k === '身法') { cCrit += (1.6 + 0.6*AK38)*v; cHit += 0.833*(1 + AK37)*v; cEl += 1.07*AK36*v; }
       else if (k === '命中') hit += v;
       else if (k === '會心') crit += v;
       else if (k === '首領克制') kz += v * AB23;
       else if (k === '全元素攻擊') el += v;
       else if (k === cls.elem) el += C70 * v;
       else if (k === '破防') pf += v;
-      else if (k === '根骨') { atk += 1.65*AK39*v; pf += 2*AK40*v; el += 1.07*(ctx.AK43||0)*v; }
-      else if (k === '耐力') { atk += 1.65*AK41*v; crit += AK42*v; }
+      else if (k === '根骨') { cAtk += 1.65*AK39*v; cPf += 2*AK40*v; cEl += 1.07*(ctx.AK43||0)*v; }
+      else if (k === '耐力') { cAtk += 1.65*AK41*v; cCrit += AK42*v; }
     }
+    atk += Math.floor(cAtk); pf += Math.floor(cPf); crit += Math.floor(cCrit); hit += Math.floor(cHit); el += Math.floor(cEl);
   }
   return { atk, kz, pf, el, crit, hit };
 }
@@ -2938,6 +2959,8 @@ async function runAutoOptimizer() {
   const baseGearProf = calcSingleGearProfile(snap.curEquip, snap, baseRes);
   const curEquippedNgs = snap.warehouse.filter(x => x.equipped).slice(0, 6);
   const baseNgStats = calcSixNgStats(curEquippedNgs, snap, baseRes);
+  // 修正1：基準熔甲特性 flat（以基準 K8/K9 判邊）；候選 flat 在 evalPair 內以候選自身 K8/K9 重判後取差額
+  const baseRongjiaFlat = calcRongjiaFlat(curEquippedNgs, baseRes.K8, baseRes.K9);
 
   // 支配去重（opt-in）：只縮小枚舉池，基準第 0 筆不受影響
   let domInfo = { dominated: new Set(), groups: [] };
@@ -3077,13 +3100,13 @@ async function runAutoOptimizer() {
 
     const evalPair = (ngC, gC) => {
       const testSt = { ...snap, C39: ngC.zt.gold, C40: ngC.zt.fire, C41: ngC.zt.wood, ng: ngC.ngTraits };
-      const ov = {
+      const mkOv = (xPf, xHs) => ({
         _fast: true,
         dAtk: gC.dAtk + ngC.dAtk,
         dKz: gC.dKz + ngC.dKz,
-        dPf: gC.dPf + ngC.dPf,
+        dPf: gC.dPf + ngC.dPf + xPf,
         dEl: gC.dEl + ngC.dEl,
-        dHs: gC.dHs,
+        dHs: gC.dHs + xHs, // 修正1：內功 dHs 通道（熔甲元素邊忽視 flat 差額）；裝備 dHs 仍由 gC.dHs 單獨承載，兩者相加不混用
         dCrit: gC.dCrit + ngC.dCrit,
         dHit: gC.dHit + ngC.dHit,
         dKzp: gC.dKzp,
@@ -3091,8 +3114,18 @@ async function runAutoOptimizer() {
         haiyanCnt: gC.haiyanCnt,
         panelY6: baseRes.Y6,
         panelY16: baseRes.Y16
-      };
-      const sim = calcEngine(testSt, ov);
+      });
+      let ov = mkOv(0, 0);
+      let sim = calcEngine(testSt, ov);
+      // 修正1：熔甲特性 flat delta——先以未含 flat 差額的候選模擬取其自身 K8/K9 判邊，再把差額併入 dPf/dHs 重算；
+      // 回傳的 ov 即套用寫回用的 deltas，面板寫回（C18/C20）自動一致。
+      const candFlat = calcRongjiaFlat(ngC.six, sim.K8, sim.K9);
+      const dPfT = candFlat.pf - baseRongjiaFlat.pf;
+      const dHsT = candFlat.hs - baseRongjiaFlat.hs;
+      if (dPfT || dHsT) {
+        ov = mkOv(dPfT, dHsT);
+        sim = calcEngine(testSt, ov);
+      }
       const effK13 = sim.K13 * (1 + baseGearProf.extraPct + gC.extraPct) / (1 + baseGearProf.extraPct);
       return { sim, effK13, ov };
     };
@@ -3120,7 +3153,7 @@ async function runAutoOptimizer() {
     baselineItem._isBaseline = true;
 
     // ---- 第一關：鬆弛初篩＋分桶 Top-20 ----
-    // 緩衝量：calcSixNgStats 單顆 hit 已含身法轉化 0.83*(1+AK37)（calcSixNgStats 內建），沿用同一口徑避免雙算；
+    // 緩衝量：calcSixNgStats 單顆 hit 已含身法轉化 0.833*(1+AK37)（calcSixNgStats 內建，2026-12-19修正3改 0.833），沿用同一口徑避免雙算；
     // 握樞 (1+0.04*AK33) 在引擎只乘面板側 Y22（各組合相同、差值相消），不另乘入緩衝，避免重複計算已穿命中。
     const singleHit = ng => calcSixNgStats([ng], snap, baseRes).hit;
     const lockedHit = locked.reduce((a, ng) => a + singleHit(ng), 0);
