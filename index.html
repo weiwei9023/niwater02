@@ -568,7 +568,7 @@
 <div class="header-bar">
   <div class="header-title">
     <span>逆水寒手遊 3.1.1｜DPS 收益與背包自動尋優模擬器</span>
-    <span class="badge green-badge" id="verBadge">版次 2026-12-19 01:41</span>
+    <span class="badge green-badge" id="verBadge">版次 2026-12-19 17:40</span>
     <span class="badge" id="classTagBadge">元素-潮生宮 · 爆發/群體</span>
     <span class="badge gold-badge" id="ztSummaryBadge">當前周天：三金 · 三火 · 一木</span>
   </div>
@@ -1819,8 +1819,25 @@ function calcEngine(st, ov = {}) {
   const Y19 = AG24*0.12 + AM40*C84*G55*0.12 + AK48*0.12*G55;
   const Y20 = AI39 + 0.04*AK24 + AG35*0.04 + 0.03*AM33 + 0.03*AK55 + AK49*0.04;
   const Y21 = AK28*0.08 + AB40 + AG40 + AB29 + 0.04*AK56 + 0.08*AM42;
-  const Y24 = AD23*(137*AD52 + 800*AD47*12/60 + AD44 + AD40*safeNum(st.G33)*((1.6+AK38*0.6)*(C26*0.1+20) + AK42*(0.1*C28+20)) + AD51 + AD35*(160+C57))
-            + 160*((AI45===0?1:0)-1) + AM53 + AM47*(st.C48==='淩雲'?1:0) + AB24*AL4*AD25 + AG30*1800*C86 + (AM50>0?350:0) + AM54 + C53 + C54*AK42;
+  // Y24 逐項拆解（2026-12-19 甲案）：Y24 本體（傷害口徑）由下列各項以原式、原順序加總，值逐位不變；
+  // 另算顯示用 Y24disp 僅供 K10disp（實戰會心率顯示），不進任何傷害路徑。
+  // 權重 K10DISP_W 來源：2026-12-19 兩組×5 把打樁實測校準（破霄組實測會心率 68.12%、換破戟組 63.72%），非遊戲明寫——
+  // 破霄段實測兌現率約 43%；絕技段（流風千刃/潮傾浪野/尺斷驚濤/燼海焚蓮）實測兌現率約 0；常駐/手填/靜態修正段計 1。
+  const K10DISP_W = { poXiao: 0.43, jueJi: 0, resident: 1 };
+  const y24Team     = AD23*(137*AD52 + 800*AD47*12/60 + AD44 + AD40*safeNum(st.G33)*((1.6+AK38*0.6)*(C26*0.1+20) + AK42*(0.1*C28+20)) + AD51 + AD35*(160+C57)); // 團隊增益組→resident（AD23 恆 0、功能已刪除，不影響）
+  const y24LinMai   = 160*((AI45===0?1:0)-1); // 凜脈催元打造靜態修正→resident（常駐 flat 修正，非觸發窗）
+  const y24LiuFeng  = AM53; // 流風千刃（絕技）→jueJi
+  const y24ChaoQing = AM47*(st.C48==='淩雲'?1:0); // 潮傾浪野（絕技）→jueJi
+  const y24ShaoTa   = AB24*AL4*AD25; // 打造會心×哨塔（僅建築目標）→resident；TODO：未經實測校準，屬裝備 flat 性質先計 1
+  const y24PoXiao   = AG30*1800*C86; // 破霄摧星→poXiao 0.43
+  const y24ChiDuan  = (AM50>0?350:0); // 尺斷驚濤（絕技）→jueJi
+  const y24JinHai   = AM54; // 燼海焚蓮（絕技）→jueJi
+  const y24Manual   = C53; // 手填額外會心（常駐）→resident
+  const y24ShenFa   = C54*AK42; // 身法轉會心→resident（AK42 恆 0，不影響）
+  const Y24 = y24Team + y24LinMai + y24LiuFeng + y24ChaoQing + y24ShaoTa + y24PoXiao + y24ChiDuan + y24JinHai + y24Manual + y24ShenFa;
+  const Y24disp = K10DISP_W.resident*(y24Team + y24LinMai + y24ShaoTa + y24Manual + y24ShenFa)
+                + K10DISP_W.poXiao*y24PoXiao
+                + K10DISP_W.jueJi*(y24LiuFeng + y24ChaoQing + y24ChiDuan + y24JinHai);
 
   const Y5  = Y6 + AD23*(safeNum(st.G15) + AK44*(0.05 + 0.01*(st.C56==='相思門'?1:0)) + 0.02*AD48*2/5 + AD54) + 0.02*AB56 + 0.06*AK26 + AB51*0.02 + 0.03*AB55 + 0.01*AM41;
   const Y15 = Y16 + 0.02*AB56 + 0.06*AK26 + AD23*AD46*0.28*13/50 + AD23*AD48*0.02*2/5 + 0.03*AB55 + 0.02*AB51 + 0.01*AM41; // 同步Y16(含向天歌/破戟/蕩江鬥·火),避免分母剝面板卻未加回或fnPctEl減出<1
@@ -1850,6 +1867,7 @@ function calcEngine(st, ov = {}) {
   const effY7  = Y7 + dHsDmg;
   const effY8  = Y8 + dKz;
   const effY24 = Y24 + dCrit;
+  const effY24disp = Y24disp + dCrit; // 顯示口徑同額計入試算增量 dCrit（主動調整量；一般 KPI 路徑 dCrit=0）
   const effY26 = Y26 + dAtk;
   const effY27 = Y27 + dEl;
 
@@ -1875,6 +1893,12 @@ function calcEngine(st, ov = {}) {
   //   A1=Excel純封頂無轉化:同A3改上限,再把轉化區塊的yiceAtk/yiceElem恆設0(主公式與calcBasePool各一份)
   //   三案共用同一切換點:K10上限與轉化開關;金周天5%(0.05*AB27)一律在上限截斷前先加、只加一次,切換時勿重複加
   const K10 = Math.min(Math.max(rawK10 + 0.05 * AB27, 0), 1);
+  // 顯示用實戰會心率 K10disp（2026-12-19 甲案）：與傷害用 K10 同曲線，但 Y24 觸發項改以實測校準權重計（見 Y24 拆解處 K10DISP_W）；
+  // 海晏轉化會心屬真轉化、全額計入。僅供 KPI/critHint/尋優結果卡顯示；傷害路徑（Y33/calcBasePool/fn* 試算）一律用 K10，不用此值。
+  const totalCritDisp = (C22 / (1 + 0.06 * AK30) + effY24disp) * Y14 + haiyanConvCrit;
+  const critDiffDisp = totalCritDisp - AE8;
+  const rawK10disp = critDiffDisp <= 0 ? 0 : 115 * critDiffDisp / Math.max(critDiffDisp + AJ8, 1) / 100;
+  const K10disp = Math.min(Math.max(rawK10disp + 0.05 * AB27, 0), 1);
   const yiceCritStart = AB35 === 1 ? 0.65 : 1;
   const targetFormulaCrit = Math.max(yiceCritStart - 0.05 * AB27, 0);
   const reqCritDiff = targetFormulaCrit >= 1.15 ? Infinity : (AJ8 * targetFormulaCrit) / (1.15 - targetFormulaCrit);
@@ -1911,7 +1935,7 @@ function calcEngine(st, ov = {}) {
   const K15 = Math.max(AD8 - Y23, 0);
 
   if (ov._fast) {
-    return { K8: effK8, K9: effK9, K10, K11, K12, K13, Y6, Y16 };
+    return { K8: effK8, K9: effK9, K10, K10disp, K11, K12, K13, Y6, Y16 };
   }
 
   const calcBasePool = (dH, dC, dHs) => {
@@ -2013,7 +2037,7 @@ function calcEngine(st, ov = {}) {
             + fnCritHs(safeNum(st.J66), 0, safeNum(st.J69)/100, 0);
 
   return {
-    cls, K8, K9, K10, K11, K12, K13, K14, K15, standElemPen,
+    cls, K8, K9, K10, K10disp, K11, K12, K13, K14, K15, standElemPen,
     C18, C20, C21, Y22, Y23, Y25, AK33, AB35, AG51,
     Y5, Y6, Y7, Y8, Y12, Y13, Y14, Y15, Y16, Y30, Y31, Y32, Y33, Y34, Y35, Y36,
     AB23, AB24, AK36, AK37, AK38, AK39, AK40, AK41, AK42, AK43, Y6, Y16, AK30,
@@ -3277,7 +3301,7 @@ async function runAutoOptimizer() {
         <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:15px;color:var(--muted);margin-bottom:6px">
           <span>周天：<strong style="color:var(--gold)">${ztTags}</strong>${item.ngCombo.zt.counts ? `（${ELEM_TYPES.map(e => e + (item.ngCombo.zt.counts[e] || 0)).join(' ')}）` : ''}${item.ngCombo.zt.allocation ? `（逢虛分配 ${formatAlloc(item.ngCombo.zt.allocation)}）` : ''}</span>
           <span>實戰命中：<strong style="color:${item.sim.K11>=0.9999?'var(--green)':'var(--gold)'}">${fmtPct(item.sim.K11)}</strong></span>
-          <span>實戰會心：<strong style="color:#f8fafc">${fmtPct(item.sim.K10)}</strong></span>
+          <span>實戰會心：<strong style="color:#f8fafc">${fmtPct(item.sim.K10disp ?? item.sim.K10)}</strong></span>
           <span>元素穿透：<strong style="color:#f8fafc">${fmtPct(item.sim.K9)}</strong></span>
         </div>
         ${hasFx ? (fxLoose
@@ -3729,14 +3753,14 @@ function recalc() {
   const hitHint = hitLack > 0 ? `<div class="hint warn">還差 ${hitLack} 命中滿100%</div>` : `<div class="hint ok">已滿100%實戰命中</div>`;
   const ignoreLack = Math.max(Math.round(r.K15 - r.C20), 0);
   const ignoreHint = ignoreLack > 0 ? `<div class="hint warn">站街 ${r.standElemPen.toFixed(1)}% ｜ 還差 ${ignoreLack} 點滿穿透</div>` : `<div class="hint ok">站街 ${r.standElemPen.toFixed(1)}% ｜ 元素穿透已滿</div>`;
-  const critHint = (r.K10 >= 0.999) ? `<div class="hint ok">已達滿會心 (100%)</div>` : `<div class="hint ok">${r.AB35 === 1 ? '弈策轉化生效中（65%轉化門檻，會心率不封頂，溢出轉攻擊/元素）' : `距離滿會心差 ${fmtPct(1 - r.K10, 1)}`}</div>`;
+  const critHint = (r.K10disp >= 0.999) ? `<div class="hint ok">已達滿會心 (100%)</div>` : `<div class="hint ok">${r.AB35 === 1 ? '弈策轉化生效中（65%轉化門檻，會心率不封頂，溢出轉攻擊/元素）' : `距離滿會心差 ${fmtPct(1 - r.K10disp, 1)}`}</div>`;
   const safeK13 = isFinite(r.K13) && !isNaN(r.K13) ? r.K13 : 0;
 
   document.getElementById('kpiBar').innerHTML = `
     <div class="kpi highlight"><div class="label">100%倍率期望傷害 (K13)</div><div class="val">${safeK13.toFixed(1)}</div><div class="hint">單次基準期望值</div></div>
     <div class="kpi"><div class="label">防禦穿透率 (K8)</div><div class="val">${fmtPct(r.K8)}</div><div class="hint">物理/破防乘區</div></div>
     <div class="kpi"><div class="label">元素穿透率 (K9)</div><div class="val">${fmtPct(r.K9)}</div>${ignoreHint}</div>
-    <div class="kpi"><div class="label">實戰會心率 (K10)</div><div class="val">${fmtPct(r.K10)}</div>${critHint}</div>
+    <div class="kpi"><div class="label">實戰會心率</div><div class="val">${fmtPct(r.K10disp)}</div>${critHint}<div class="hint">含觸發等效校準；傷害計算另用完整口徑</div></div>
     <div class="kpi"><div class="label">實戰命中率 (K11)</div><div class="val">${fmtPct(r.K11)}</div>${hitHint}</div>
     <div class="kpi"><div class="label">元素傷害占比 (K12)</div><div class="val">${fmtPct(r.K12)}</div><div class="hint">內外功占比 ${fmtPct(1 - r.K12)}</div></div>
     <div class="kpi"><div class="label">滿命中需站街命中 (K14)</div><div class="val">${Math.round(r.K14)}</div><div class="hint">當前站街 ${r.C21}</div></div>
