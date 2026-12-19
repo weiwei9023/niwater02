@@ -568,7 +568,7 @@
 <div class="header-bar">
   <div class="header-title">
     <span>逆水寒手遊 3.1.1｜DPS 收益與背包自動尋優模擬器</span>
-    <span class="badge green-badge" id="verBadge">版次 2026-12-19 21:05</span>
+    <span class="badge green-badge" id="verBadge">版次 2026-12-19 23:55</span>
     <span class="badge" id="classTagBadge">元素-潮生宮 · 爆發/群體</span>
     <span class="badge gold-badge" id="ztSummaryBadge">當前周天：三金 · 三火 · 一木</span>
   </div>
@@ -1687,9 +1687,18 @@ function calcEngine(st, ov = {}) {
     return found.q === '靈韻' ? lVal : pVal;
   };
   const AG24 = getNgVal(tagNgName, 0.12, 0.15);
+  // 昆吾斷玉 AG25=0.14/0.192(Excel AG25 硬編碼查表,無推導式):2026-12-19 使用者提供遊戲原文驗證——
+  // 「釋放技能時有機率提高20%會心傷害,持續12秒,冷卻20秒;期間每次會心可獲得1層1%會心傷害提高(最多4層)」。
+  // 等效(乙案):主效果 20%×(12/20 時間占比)=12% + 觸發窗內疊層平均≈2% ≈ 14%,與 Excel 0.14 吻合 → 維持 0.14 不改。
+  // 先前稽核(甲案)把原文誤讀為「只有1%疊層」得出等效≈0.017,已被原文推翻;昆吾不是已證實的灌水來源。
   const AG25 = getNgVal('昆吾斷玉', 0.14, 0.192);
   const AG26 = getNgVal('日月兩儀', 0.05, 0.075);
   const AG27 = getNgVal('灼鋒淨域', 1, 1.5);
+  // 2026-12-19 A1:灼鋒淨域火傷DoT主引擎建模——佩戴灼鋒時 DoT段 = 非DoT總傷 × ZF_DOT_RATIO × AG27。
+  // ZF_DOT_RATIO=0.0248 (=0.0242/0.9758):2026-12-19 苦海240秒×5把實測校準(段傷占比2.4/2.4/2.4/2.4/2.5%、平均2.42%、117-118 tick),
+  // 是「命中後3秒每秒90%攻擊火傷、CD6秒」覆蓋模型的等效值,非第一原理推導(tick不吃完整乘區,第一原理會得出荒謬值);
+  // Excel試算的3.09%不採用。AG27 普通=1、靈韻=1.5 即靈韻DoT×1.5(遊戲原文:獲得靈韻效果後增益與額外傷害均提高50%),靈韻倍率未實測。
+  const ZF_DOT_RATIO = 0.0248;
   const AG28 = getNgVal('破戟', 0.03, 0.04);
   const AG29 = getNgVal('汲川', 1, 1.25);
   const AG30 = getNgVal('破霄摧星', 1, 1.5);
@@ -1813,6 +1822,12 @@ function calcEngine(st, ov = {}) {
   const AB26 = 1200 * K8 > 750 * K9 ? 1 : 0;
 
   const Y6  = AK31*0.03 + 1 + (AG28===0?0:1)*(AG28 + AB26*(AG28+0.005)) + AG41;
+  // 2026-12-19 A2:面板口徑 panelY6——遊戲站街面板的破戟加成只有 AG28 本值(+3%/靈韻+4%),Y6 傷害口徑另含
+  // AB26*(AG28+0.005) 的+3.5%段;該段在傷害路徑與剝離誤差近乎相消(toggle 全關僅-0.28%),傷害路徑不動,
+  // 但結果卡面板預估/套用寫回須以 panelY6 剝離與重建,否則預估攻擊被幻影3.5%壓低(實穿驗證:修後預估27,930 vs 遊戲27,932,殘差+2為floor尾差)。
+  // 注意:calcEngine 內部 Y30 的 stripY6(ov.panelY6)仍傳傷害口徑 Y6,維持基準 sim 自洽(基準誤差0),不可改傳 panelY6。
+  // TODO:Y16 元素側 AB25*(AG28+0.005) 同結構幻影,本存檔 AB25=0 未觸發、無實證,本次不動。
+  const panelY6 = AK31*0.03 + 1 + (AG28===0?0:1)*AG28 + AG41;
   const Y16 = 1 + 0.04*AK32 + (AG28===0?0:1)*(AG28 + AB25*(AG28+0.005)) + AG41;
   const Y14 = 1 + 0.06*AK30 + AK24*0.06;
   // 奇想天開:首領克制+2%(宅宅門+3%)已含在面板C24,主計算不重複加成,僅第二頁顯示已知收益
@@ -1874,7 +1889,7 @@ function calcEngine(st, ov = {}) {
   const effY27 = Y27 + dEl;
 
   const AB35 = (st.C59 === '開' ? 1 : 0) * AB23;
-  const totalHit = (C21 + dHit) + Y22 * (1 + 0.04 * AK33);
+  const totalHit = (C21 + dHit * (1 + 0.04 * AK33)) + Y22 * (1 + 0.04 * AK33); // 2026-12-19 A3:遊戲握樞+4%乘整個raw命中池(含換裝增減dHit),原僅乘Y22段(實證:換裝Δ326×1.04=339.04 對遊戲Δ+339);dHit=0時與原式一致。固定值448(16×C57-400)已含在面板C21總值,不另加
   const hitDiff = totalHit - AF8;
   const K11 = Math.min(Math.max(0.95 + 1.43 * hitDiff / Math.max(hitDiff + AI8, 1), 0), 1);
   const reqHit = AF8 + (0.05 / 1.38) * AI8;
@@ -1932,16 +1947,17 @@ function calcEngine(st, ov = {}) {
   const Y34 = agSum > 0.0001 ? 1 / agSum : 1;
   const Y35 = Math.max((Y17 + dKzp) * AB23 + Y18 * AB24, 0.01);
   const Y36 = Y33 * Y35 * Y34;
-  const K13 = Y36 * Y32;
+  const dotFactor = ZF_DOT_RATIO * AG27; // 灼鋒DoT段係數(未佩戴AG27=0);見 AG27 下方 A1 註解
+  const K13 = Y36 * Y32 * (1 + dotFactor);
   const K14 = Math.max(AF8 + 0.05 / 1.38 * AI8 - Y22 * (1 + 0.04 * AK33), 0);
   const K15 = Math.max(AD8 - Y23, 0);
 
   if (ov._fast) {
-    return { K8: effK8, K9: effK9, K10, K10disp, K11, K12, K13, Y6, Y16 };
+    return { K8: effK8, K9: effK9, K10, K10disp, K11, K12, K13, Y6, Y16, panelY6 };
   }
 
   const calcBasePool = (dH, dC, dHs) => {
-    const tHit = (C21 + dH) + Y22 * (1 + 0.04 * AK33);
+    const tHit = (C21 + dH * (1 + 0.04 * AK33)) + Y22 * (1 + 0.04 * AK33); // A3 同步主公式:握樞+4%乘換裝增減dH
     const hDiff = tHit - AF8;
     const hr = Math.min(Math.max(0.95 + 1.43 * hDiff / Math.max(hDiff + AI8, 1), 0), 1);
     const ovHit = Math.max(tHit - reqHit, 0);
@@ -2016,7 +2032,7 @@ function calcEngine(st, ov = {}) {
     { name:'蕩江鬥·火', p: fnPctAtk(0.06, AG41/0.06)+fnPctEl(0.06, AG41/0.06), l: fnPctAtk(0.075, AG41/0.075)+fnPctEl(0.075, AG41/0.075) },
     { name:'昆吾斷玉', p: fnHsDmg(0.14, AG25/0.14), l: fnHsDmg(0.192, AG25/0.192) },
     { name:'日月兩儀', p: fnZeng(0.05, 0.05, AG26/0.05), l: fnZeng(0.075, 0.075, AG26/0.075) },
-    { name:'灼鋒淨域', p: Math.max(fnAtk(1200,0), fnEl(750,0)) + 0.03/(1-0.03), l: Math.max(fnAtk(1800,0), fnEl(1125,0)) + 0.03/(1-0.03)*1.5 },
+    { name:'灼鋒淨域', p: Math.max(fnAtk(1200,0), fnEl(750,0)) + ZF_DOT_RATIO, l: Math.max(fnAtk(1800,0), fnEl(1125,0)) + ZF_DOT_RATIO*1.5 }, // DoT段改用2026-12-19實測校準 ZF_DOT_RATIO(原 Excel 試算 0.03/(1-0.03)≈3.09% 不採用)
     { name:'鈞聲', p: fnZeng(0.03,0.03,AG49/0.03)+fnKz(1000,AG49/0.03), l: fnZeng(0.04,0.04,AG49/0.04)+fnKz(1150,AG49/0.04) },
     { name:'斬焰訣', p: fnPctKz(0.05,AG50)*AB23 + fnPf(1200,AG50), l: fnPctKz(0.065,0)*AB23 + fnPf(1500,0) },
     { name:'破重雲', p: fnPctKz(0.015*(4+C60)/2, 0) + (C60>1?0.024:0.012)/(1-(C60>1?0.024:0.012)), l: fnPctKz(0.018*(4+C60)/2, 0) + (C60>1?0.024:0.012)/(1-(C60>1?0.024:0.012))*1.2 },
@@ -2041,7 +2057,7 @@ function calcEngine(st, ov = {}) {
   return {
     cls, K8, K9, K10, K10disp, K11, K12, K13, K14, K15, standElemPen,
     C18, C20, C21, Y22, Y23, Y25, AK33, AB35, AG51,
-    Y5, Y6, Y7, Y8, Y12, Y13, Y14, Y15, Y16, Y30, Y31, Y32, Y33, Y34, Y35, Y36,
+    Y5, Y6, panelY6, Y7, Y8, Y12, Y13, Y14, Y15, Y16, Y30, Y31, Y32, Y33, Y34, Y35, Y36,
     AB23, AB24, AK36, AK37, AK38, AK39, AK40, AK41, AK42, AK43, Y6, Y16, AK30,
     fnAtk, fnEl, fnPf, fnHs, fnKz, fnPctAtk, fnPctEl, fnPctKz, fnHsDmg, fnZeng, fnAllSk, fnOneSk, fnClsSk, fnCrit, fnHit, fnCritHs, fnAll, fnSf, fnQh, fnGg, fnNl,
     ngYields, forgings, j70, C57, C70: safeNum(st.C70), C78: safeNum(st.C78)
@@ -3140,9 +3156,9 @@ async function runAutoOptimizer() {
       baseEquip: { ...snap.curEquip },
       baseNgIds: curEquippedNgs.map(x => x.id),
       baseNgNames: curEquippedNgs.map(x => ngLabel(x)),
-      baseY6: baseRes.Y6, baseY16: baseRes.Y16,
-      newY6: ev.sim.Y6, newY16: ev.sim.Y16,
-      baseAK30: baseRes.AK30,
+      baseY6: baseRes.panelY6, baseY16: baseRes.Y16, // A2:卡片預估/寫回改用面板口徑 panelY6(傷害 sim 內部 strip 仍用 Y6,見 panelY6 註解)
+      newY6: ev.sim.panelY6, newY16: ev.sim.Y16,
+      baseAK30: baseRes.AK30, baseAK33: baseRes.AK33,
       applyTarget: snap.B11 + '|' + snap.M4 + '|' + snap.B8
     });
 
@@ -3154,7 +3170,8 @@ async function runAutoOptimizer() {
 
     // ---- 第一關：鬆弛初篩＋分桶 Top-20 ----
     // 緩衝量：calcSixNgStats 單顆 hit 已含身法轉化 0.833*(1+AK37)（calcSixNgStats 內建，2026-12-19修正3改 0.833），沿用同一口徑避免雙算；
-    // 握樞 (1+0.04*AK33) 在引擎只乘面板側 Y22（各組合相同、差值相消），不另乘入緩衝，避免重複計算已穿命中。
+    // 握樞 (1+0.04*AK33)：2026-12-19 A3 起引擎 totalHit 已把 +4% 乘到換裝 dHit 上；此處緩衝是「可達命中上限」的寬鬆上界估計，
+    // singleHit 為未乘握樞的 raw 值、屬保守低估方向，不另乘入緩衝，避免把緩衝做成需要精算的第二套口徑（終篩以真 K13/K11 為準）。
     const singleHit = ng => calcSixNgStats([ng], snap, baseRes).hit;
     const lockedHit = locked.reduce((a, ng) => a + singleHit(ng), 0);
     const topHitSum = unlocked.map(singleHit).sort((a, b) => b - a).slice(0, need).reduce((a, b) => a + b, 0);
@@ -3303,7 +3320,7 @@ async function runAutoOptimizer() {
         ['元素攻擊', basePanel.C19, elDelta],
         ['破防', basePanel.C18, d.dPf],
         ['忽視抗性', basePanel.C20, d.dHs],
-        ['命中', basePanel.C21, d.dHit],
+        ['命中', basePanel.C21, d.dHit * (1 + 0.04 * (item.baseAK33 || 0))], // A3:握樞+4%乘換裝命中增減(卡片預估口徑同遊戲)
         ['會心', basePanel.C22, d.dCrit * (1 + 0.06 * (item.baseAK30 || 0))],
         ['首領克制', basePanel.C15, d.dKz],
         ['會心傷害', basePanel.C23, d.dHsDmg * 100, '%'],
@@ -3414,7 +3431,7 @@ function applyOptimizerResult(idx) {
   S.C18 = Math.max(Math.round(safeNum(S.C18) + d.dPf), 0);
   S.C19 = Math.max(Math.round((safeNum(S.C19) / baseY16 + d.dEl) * newY16), 0);
   S.C20 = Math.max(Math.round(safeNum(S.C20) + d.dHs), 0);
-  S.C21 = Math.max(Math.round(safeNum(S.C21) + d.dHit), 0);
+  S.C21 = Math.max(Math.round(safeNum(S.C21) + d.dHit * (1 + 0.04 * (res.baseAK33 || 0))), 0); // A3:寫回同卡片口徑,握樞+4%乘命中增減
   S.C22 = Math.max(Math.round(safeNum(S.C22) + d.dCrit * (1 + 0.06 * (res.baseAK30 || 0))), 0);
   S.C23 = Math.max(+(safeNum(S.C23) + d.dHsDmg * 100).toFixed(2), 0);
   S.C24 = Math.max(+(safeNum(S.C24) + d.dKzp * 100).toFixed(2), 0);
