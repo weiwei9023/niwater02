@@ -568,7 +568,7 @@
 <div class="header-bar">
   <div class="header-title">
     <span>逆水寒手遊 3.1.1｜DPS 收益與背包自動尋優模擬器</span>
-    <span class="badge green-badge" id="verBadge">版次 2026-12-20 01:26</span>
+    <span class="badge green-badge" id="verBadge">版次 2026-12-20 21:51</span>
     <span class="badge" id="classTagBadge">元素-逞浪灣 · 爆發/群體</span>
     <span class="badge gold-badge" id="ztSummaryBadge">當前周天：三金 · 三火 · 一木</span>
   </div>
@@ -848,7 +848,7 @@
 <script>
 const CLASS_INFO = {
   // 滄瀾本命元素實物名稱為「逞浪灣」（潮生宮是潮光的）；elem 是存檔詞條 key、牽動資料比對不可改，
-  // 僅顯示層以 elemLabel 正名（2026-12-20）。倉庫詞條下拉的 option 文字即存檔 key，不在此正名範圍。
+  // 僅顯示層以 elemLabel 正名（2026-12-20；倉庫詞條下拉 value=key、label=elemLabel，見 substatDisplayName）。
   '滄瀾': { mainAttr: '力量', elem: '元素-潮生宮', elemLabel: '元素-逞浪灣', tags: '爆發/群體', cov: 0.85 },
   '玄機': { mainAttr: '氣海', elem: '元素-白帝城', tags: '持續/單體', cov: 0.85 },
   '神相': { mainAttr: '氣海', elem: '元素-白帝城', tags: '爆發/群體', cov: 0.45 },
@@ -1090,7 +1090,7 @@ const SUBSTAT_OPTS = [
 ];
 
 // 內功詞條的「元素-xxx」只保留目前職業自己的流派元素，
-// 例如選滄瀾時只會出現「元素-潮生宮」，不會出現其他流派的元素詞條。
+// 例如選滄瀾時只會出現本命元素詞條（存檔 key「元素-潮生宮」、顯示「元素-逞浪灣」），不會出現其他流派的元素詞條。
 function getCurrentClassInfo() {
   return CLASS_INFO[(typeof S !== 'undefined' && S.B8) || '滄瀾'] || CLASS_INFO['滄瀾'];
 }
@@ -1101,6 +1101,12 @@ function elemDisplayName(cls) {
 function getSubstatOpts() {
   const elem = getCurrentClassInfo().elem;
   return SUBSTAT_OPTS.filter(o => !o.startsWith('元素-') || o === elem);
+}
+// 倉庫詞條下拉顯示名（2026-12-20 使用者指定，known-gaps B14 結案）：option value 維持存檔 key 不變，
+// 僅 label 以 elemDisplayName 正名（滄瀾「元素-潮生宮」顯示為「元素-逞浪灣」）；存檔格式與比對邏輯完全不變。
+function substatDisplayName(o) {
+  const cls = getCurrentClassInfo();
+  return (o === cls.elem) ? elemDisplayName(cls) : o;
 }
 // 切換職業或載入舊存檔時，把倉庫裡其他流派的「元素-xxx」
 // 自動換成目前職業的元素詞條（數值保留），避免選項消失或計算不到。
@@ -2120,9 +2126,11 @@ function calcSingleGearProfile(equipMap, st, ctx) {
   dSk  += 3102*(cnt('朱顏·卻火神翎·一四一·身法') + cnt('朱顏·卻火神翎·一四一·幸運'));
 
   dJq  += 2709*cnt('流年·碧葉同心玨');
-  dAtk += (st.P55==='貓咪'?800:(st.P55==='其他'?750:(st.P55==='狗狗'?240:0)))*cnt('流年·碧葉同心玨'); // 福寶寶+0攻擊;狗狗+240(使用者決定計入全隊值)
+  // 2026-12-20 實穿逐點定案：貓咪分支合併段為攻擊+0／元素+1000（原引擎 800/500 使卡片攻擊高估825、元素低估520，乘區還原後逐點吻合）。
+  // 僅貓咪分支有實測；其他/狗狗/福寶寶未實測，維持原值不自行推比例（見 known-gaps）。
+  dAtk += (st.P55==='貓咪'?0:(st.P55==='其他'?750:(st.P55==='狗狗'?240:0)))*cnt('流年·碧葉同心玨'); // 福寶寶+0攻擊;狗狗+240(使用者決定計入全隊值)
   dHx  += 3307*cnt('流年·碧葉同心玨');
-  dEl  += (st.P55==='貓咪'?500:(st.P55==='其他'?450:(st.P55==='狗狗'?150:0)))*cnt('流年·碧葉同心玨'); // 福寶寶+0元素;狗狗+150
+  dEl  += (st.P55==='貓咪'?1000:(st.P55==='其他'?450:(st.P55==='狗狗'?150:0)))*cnt('流年·碧葉同心玨'); // 福寶寶+0元素;狗狗+150；貓咪1000為2026-12-20實穿定案（見上）
   dQh  += 211*cnt('流年·碧葉同心玨');
 
   dPf += 2200*cnt('王熙鳳·風月寶鑒·一三七');
@@ -2290,7 +2298,16 @@ function calcSingleGearProfile(equipMap, st, ctx) {
   // 身法→命中基礎係數 0.83→0.833（AK37 倍率邏輯不動）；身法→會心基礎 1.6（+0.6 僅孤鴻影 AK38，見 calcEngine 旗標）。
   return {
     atk: AD + Math.floor(14/3*AL + AK*1.65*AK41 + AJ*1.65*AK39) + wT.a,
+    // 傷害克制池（公式不變）：首領目標 AI*AB23（AI=dSk+AB23*bailianSk+setSk，百煉/套裝首克僅首領目標計入傷害）
+    // ＋技巧 AA(=dJq) 同池相加＋建築克制 bldgKz*AB24（僅建築目標）。
     kz: AI*AB23 + AA + bldgKz*AB24,
+    // 面板原始值（2026-12-20 實穿定案拆通道，僅供結果卡顯示與套用寫回，不進傷害路徑）：
+    // sk=首領克制面板值（獨珍 dSk＋百煉 bailianSk＋套裝 setSk，不受目標 AB23 閘門影響，面板恆存在）；
+    // jq=技巧克制面板值（=AA=dJq）。bldgKz 建築克制是第三個面板數、計算器無獨立欄位（C15 在首領目標下為首領克制），
+    // 故不併入 sk 避免污染 C15；傷害端仍由 kz 的 bldgKz*AB24 承載。建築目標換獨珍武器時 C15 寫回不含建築克制差額（既有限制，未實測）。
+    // 注意 sk+jq 不必然等於 kz（目標閘門/建築克制差異），兩者口徑不同、不可互相替代，更不可把面板差額再扣進 dKz（雙重誤扣）。
+    sk: dSk + bailianSk + setSk,
+    jq: AA,
     pf: AC + Math.floor(AL*2 + AJ*2*AK40),
     el: AG + Math.floor(AM*1.07*AK36 + AJ*1.07*(AK43||0)) + wT.e,
     hs: AB,
@@ -2571,7 +2588,7 @@ function renderWarehouseCard() {
           const pair = (ng.stats && ng.stats[sIdx]) || ['無', 0];
           return `<div class="wh-sub-cell">
             <select onchange="S.warehouse[${idx}].stats[${sIdx}][0]=this.value;saveState()">
-              ${substatOpts.map(o => `<option ${pair[0]===o?'selected':''}>${o}</option>`).join('')}
+              ${substatOpts.map(o => `<option value="${o}" ${pair[0]===o?'selected':''}>${substatDisplayName(o)}</option>`).join('')}
             </select>
             <input type="number" value="${pair[1]}" oninput="S.warehouse[${idx}].stats[${sIdx}][1]=+this.value||0;saveState()">
           </div>`;
@@ -3049,6 +3066,8 @@ async function runAutoOptimizer() {
           ngTraits: six.map(x => ({ name: x.name, q: x.q })),
           dAtk: stSum.atk - baseNgStats.atk,
           dKz: stSum.kz - baseNgStats.kz,
+          dSk: stSum.kz - baseNgStats.kz, // 內功 kz 即首領克制（calcSixNgStats），技巧克制為 0（面板通道，2026-12-20 拆分）
+          dJq: 0,
           dPf: stSum.pf - baseNgStats.pf,
           dEl: stSum.el - baseNgStats.el,
           dCrit: stSum.crit - baseNgStats.crit,
@@ -3075,6 +3094,8 @@ async function runAutoOptimizer() {
           equipMap: { ...curMap },
           dAtk: prof.atk - baseGearProf.atk,
           dKz: prof.kz - baseGearProf.kz,
+          dSk: prof.sk - baseGearProf.sk, // 面板首領克制差額（顯示/寫回通道，傷害仍走 dKz 合併值）
+          dJq: prof.jq - baseGearProf.jq, // 面板技巧克制差額
           dPf: prof.pf - baseGearProf.pf,
           dEl: prof.el - baseGearProf.el,
           dHs: prof.hs - baseGearProf.hs,
@@ -3112,7 +3133,7 @@ async function runAutoOptimizer() {
       six: curEquippedNgs,
       zt: { gold: snap.C39, fire: snap.C40, wood: snap.C41, counts: calcZhouTianFromNgs(curEquippedNgs).counts, allocation: null },
       ngTraits: curEquippedNgs.map(x => ({ name: x.name, q: x.q })),
-      dAtk: 0, dKz: 0, dPf: 0, dEl: 0, dCrit: 0, dHit: 0, _baseline: true
+      dAtk: 0, dKz: 0, dSk: 0, dJq: 0, dPf: 0, dEl: 0, dCrit: 0, dHit: 0, _baseline: true
     };
     const pairEq = (m, k1, k2) => {
       const a = [m[k1], m[k2]].slice().sort().join('|');
@@ -3126,7 +3147,7 @@ async function runAutoOptimizer() {
     }));
     if (!baselineGear) baselineGear = {
       equipMap: { ...snap.curEquip },
-      dAtk: 0, dKz: 0, dPf: 0, dEl: 0, dHs: 0, dCrit: 0, dHit: 0, dKzp: 0, dHsDmg: 0, extraPct: 0,
+      dAtk: 0, dKz: 0, dSk: 0, dJq: 0, dPf: 0, dEl: 0, dHs: 0, dCrit: 0, dHit: 0, dKzp: 0, dHsDmg: 0, extraPct: 0,
       haiyanCnt: baseGearProf.haiyanCnt
     };
 
@@ -3135,7 +3156,9 @@ async function runAutoOptimizer() {
       const mkOv = (xPf, xHs) => ({
         _fast: true,
         dAtk: gC.dAtk + ngC.dAtk,
-        dKz: gC.dKz + ngC.dKz,
+        dKz: gC.dKz + ngC.dKz, // 傷害克制池合併值不變（首克+技巧同池）；下方 dSk/dJq 僅面板顯示/寫回，calcEngine 不讀
+        dSk: (gC.dSk || 0) + (ngC.dSk || 0),
+        dJq: (gC.dJq || 0) + (ngC.dJq || 0),
         dPf: gC.dPf + ngC.dPf + xPf,
         dEl: gC.dEl + ngC.dEl,
         dHs: gC.dHs + xHs, // 修正1：內功 dHs 通道（熔甲元素邊忽視 flat 差額）；裝備 dHs 仍由 gC.dHs 單獨承載，兩者相加不混用
@@ -3168,7 +3191,7 @@ async function runAutoOptimizer() {
       equipMap: gC.equipMap,
       ngCombo: ngC,
       deltas: ev.ov, baseK13,
-      basePanel: { C14: snap.C14, C15: snap.C15, C18: snap.C18, C19: snap.C19, C20: snap.C20, C21: snap.C21, C22: snap.C22, C23: snap.C23, C24: snap.C24 },
+      basePanel: { C14: snap.C14, C15: snap.C15, C16: snap.C16, C18: snap.C18, C19: snap.C19, C20: snap.C20, C21: snap.C21, C22: snap.C22, C23: snap.C23, C24: snap.C24 },
       baseEquip: { ...snap.curEquip },
       baseNgIds: curEquippedNgs.map(x => x.id),
       baseNgNames: curEquippedNgs.map(x => ngLabel(x)),
@@ -3331,6 +3354,9 @@ async function runAutoOptimizer() {
       const baseY16 = item.baseY16 || 1, newY16 = item.newY16 || baseY16;
       const atkDelta = (safeNum(basePanel.C14) / baseY6 + d.dAtk) * newY6 - safeNum(basePanel.C14);
       const elDelta  = (safeNum(basePanel.C19) / baseY16 + d.dEl) * newY16 - safeNum(basePanel.C19);
+      // 面板克制雙通道（2026-12-20）：首領走 dSk、技巧走 dJq；舊 deltas 缺欄位時 fallback 首領=dKz、技巧=0（舊行為）
+      const dSkPanel = (d.dSk != null ? d.dSk : d.dKz);
+      const dJqPanel = (d.dJq != null ? d.dJq : 0);
       const panelDiffs = [
         ['攻擊', basePanel.C14, atkDelta],
         ['元素攻擊', basePanel.C19, elDelta],
@@ -3338,7 +3364,8 @@ async function runAutoOptimizer() {
         ['忽視抗性', basePanel.C20, d.dHs],
         ['命中', basePanel.C21, d.dHit * (1 + 0.04 * (item.baseAK33 || 0))], // A3:握樞+4%乘換裝命中增減(卡片預估口徑同遊戲)
         ['會心', basePanel.C22, d.dCrit * (1 + 0.06 * (item.baseAK30 || 0))],
-        ['首領克制', basePanel.C15, d.dKz],
+        ['首領克制', basePanel.C15, dSkPanel],
+        ['技巧克制', basePanel.C16, dJqPanel],
         ['會心傷害', basePanel.C23, d.dHsDmg * 100, '%'],
         ['首領克制%', basePanel.C24, d.dKzp * 100, '%']
       ].filter(([, , delta]) => Math.abs(delta) >= 0.5);
@@ -3443,7 +3470,10 @@ function applyOptimizerResult(idx) {
   const baseY16 = res.baseY16 || 1, newY16 = res.newY16 || baseY16;
   // delta為還原後數值,寫回面板須依新組合Y6/Y16倍率換算,確保套用後站街面板與K13精確一致
   S.C14 = Math.max(Math.round((safeNum(S.C14) / baseY6 + d.dAtk) * newY6), 0);
-  S.C15 = Math.max(Math.round(safeNum(S.C15) + d.dKz), 0);
+  // 克制分開寫回（2026-12-20 實穿定案）：C15 首領克制 += dSk、C16 技巧克制 += dJq；
+  // 舊 deltas 缺欄位 fallback：dSk=dKz、dJq=0（舊行為）。傷害 dKz 合併值不因此變動。
+  S.C15 = Math.max(Math.round(safeNum(S.C15) + (d.dSk != null ? d.dSk : d.dKz)), 0);
+  S.C16 = Math.max(Math.round(safeNum(S.C16) + (d.dJq != null ? d.dJq : 0)), 0);
   S.C18 = Math.max(Math.round(safeNum(S.C18) + d.dPf), 0);
   S.C19 = Math.max(Math.round((safeNum(S.C19) / baseY16 + d.dEl) * newY16), 0);
   S.C20 = Math.max(Math.round(safeNum(S.C20) + d.dHs), 0);
