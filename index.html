@@ -568,7 +568,7 @@
 <div class="header-bar">
   <div class="header-title">
     <span>逆水寒手遊 3.1.1｜DPS 收益與背包自動尋優模擬器</span>
-    <span class="badge green-badge" id="verBadge">版次 2026-12-21 00:29</span>
+    <span class="badge green-badge" id="verBadge">版次 2026-12-22 02:02</span>
     <span class="badge" id="classTagBadge">元素-逞浪灣 · 爆發/群體</span>
     <span class="badge gold-badge" id="ztSummaryBadge">當前周天：三金 · 三火 · 一木</span>
   </div>
@@ -2397,6 +2397,11 @@ function calcSixNgStats(ngItems, st, ctx) {
     }
     atk += Math.floor(cAtk); pf += Math.floor(cPf); crit += Math.floor(cCrit); hit += Math.floor(cHit); el += Math.floor(cEl);
   }
+  // 2026-12-22 汲川特性會心段（遊戲原文：提高自身7%會心、最高1000點，常駐寫進面板）：
+  // 舊版只建模會傷段（Y7=0.12×C87），會心段整段漏建——存檔面板已含此加成，換掉汲川的組合被灌約1000會心
+  // （2026-12-22 實測：戴汲川面板會心14,842→換破戟13,844，差998；尋優卡汲川→破戟預測+0.44%、實測-2.43%）。
+  // 7%基數取面板會心 st.C22（戴汲川時已含加成：0.07×14,842=1,039→上限1000，與實測差2點歸逢虛分配微差）。
+  if (ngItems.some(n => n && n.name === '汲川')) crit += Math.min(0.07 * safeNum(st.C22), 1000);
   return { atk, kz, pf, el, crit, hit };
 }
 
@@ -3530,6 +3535,31 @@ function applyOptimizerResult(idx) {
     const old1 = S.curEquip[k1], old2 = S.curEquip[k2];
     if (pair.includes(old1)) { newEquip[k1] = old1; newEquip[k2] = pair[0] === old1 ? pair[1] : pair[0]; }
     else if (pair.includes(old2)) { newEquip[k2] = old2; newEquip[k1] = pair[0] === old2 ? pair[1] : pair[0]; }
+  }
+  // 套用互換（2026-12-22 使用者要求）：新穿上的裝備自候補移除、脫下的裝備自動回候補，
+  // 否則套用後候補殘留已穿裝備、脫下的裝備（例：141手套）不會回到包包、之後尋優選不到。
+  const oldEquip = S.curEquip || {};
+  for (const sl of EQUIP_SLOTS) {
+    if (sl.key === 'brace1' || sl.key === 'brace2' || sl.key === 'ring1' || sl.key === 'ring2') continue;
+    const oldIt = oldEquip[sl.key], newIt = newEquip[sl.key];
+    if (!oldIt || !newIt || oldIt === newIt) continue;
+    if (!Array.isArray(S.gearCandidates[sl.key])) S.gearCandidates[sl.key] = [];
+    S.gearCandidates[sl.key] = S.gearCandidates[sl.key].filter(x => x !== newIt);
+    if (!S.gearCandidates[sl.key].includes(oldIt)) S.gearCandidates[sl.key].push(oldIt);
+  }
+  for (const [kind, k1, k2] of [['brace', 'brace1', 'brace2'], ['ring', 'ring1', 'ring2']]) {
+    const poolKey = kind === 'brace' ? 'bracePool' : 'ringPool';
+    const pool = getGearPool(S, kind);
+    const oldPair = [oldEquip[k1], oldEquip[k2]].filter(Boolean);
+    const newPair = [newEquip[k1], newEquip[k2]].filter(Boolean);
+    const names = new Set([...pool, ...oldPair, ...newPair]);
+    const newPool = [];
+    for (const n of names) {
+      const total = oldPair.filter(x => x === n).length + (pool.includes(n) ? 1 : 0);
+      const wornNow = newPair.filter(x => x === n).length;
+      if (total - wornNow >= 1) newPool.push(n);
+    }
+    S[poolKey] = newPool;
   }
   S.curEquip = newEquip;
   const chosenIds = new Set(res.ngCombo.six.map(x => x.id));
