@@ -568,7 +568,7 @@
 <div class="header-bar">
   <div class="header-title">
     <span>逆水寒手遊 3.1.1｜DPS 收益與背包自動尋優模擬器</span>
-    <span class="badge green-badge" id="verBadge">版次 2026-12-22 02:02</span>
+    <span class="badge green-badge" id="verBadge">版次 2026-12-22 02:14</span>
     <span class="badge" id="classTagBadge">元素-逞浪灣 · 爆發/群體</span>
     <span class="badge gold-badge" id="ztSummaryBadge">當前周天：三金 · 三火 · 一木</span>
   </div>
@@ -966,6 +966,10 @@ function migrateLegacyBonusTraits(stateObj) {
 function migrateC70(stateObj) {
   if (!stateObj || typeof stateObj !== 'object') return stateObj;
   if (typeof stateObj.C70 === 'number' && Math.abs(stateObj.C70 - 0.365) < 1e-9) stateObj.C70 = 0.786;
+  // 2026-12-22 高級設置舊預設遷移（使用者確認這些欄位皆為舊有預設、非本人填寫）：
+  // 汲川覆蓋率舊預設85高於原文上限（6秒/冷卻10秒=60%）→ 85視為舊預設改60；戰鬥時長舊預設180 → 木樁標準240。
+  if (stateObj.C87 === 85) stateObj.C87 = 60;
+  if (stateObj.C79 === 180) stateObj.C79 = 240;
   return stateObj;
 }
 
@@ -1202,7 +1206,7 @@ const DEFAULT_STATE = {
   G41: '有', G42: '有', G43: '有', G44: '橙', G46: '有', G47: 0.65,
   G49: '2個', G50: '2個', G51: '2個', G52: '2個',
   G55: 78, G56: 45, C70: 0.786, C71: 4.8, C72: 3.5, C73: 3.2,
-  C75: '是', C76: 22, C77: 0.05, C78: 0.35, C79: 180, C80: 2.5,
+  C75: '是', C76: 22, C77: 0.05, C78: 0.35, C79: 240, C80: 2.5,
   C82: 43, C83: 85, C84: 85, C85: 80, C86: 67, C87: 60, C88: 85, C89: 80, C90: 85, C91: 80,
   AI61: 8, AI62: '善惡斷·伶音',
   C92: '關閉', C93: 35, C94: 35, C95: 8, C96: 10, C97: 10, C98: 2,
@@ -2513,18 +2517,18 @@ function renderAll() {
     { k:'C72', l:'照罪赦淵占比 (%)', t:'num', step:0.1 },
     { k:'C73', l:'青刃掠森占比 (%)', t:'num', step:0.1 },
     { k:'C75', l:'項鍊是否技能打造', t:'select', opts:['是','否'] },
-    { k:'C76', l:'項鍊技能打造占比 (%)', t:'num', step:1 },
+    { k:'C76', l:'項鍊技能打造占比 (%，未實測）', t:'num', step:1 },
     { k:'C77', l:'項鍊增傷比例', t:'select', opts:[0.01,0.02,0.03,0.04,0.05], labels:['1%','2%','3%','4%','5%'] },
     { k:'C78', l:'攻速折算權重', t:'num', step:0.05 },
-    { k:'C79', l:'戰鬥時長 (s)', t:'num' },
+    { k:'C79', l:'戰鬥時長 (s，木樁240）', t:'num' },
     { k:'C80', l:'盈濟平均層數', t:'select', opts:[1,2,2.5,3] },
     { k:'C82', l:'烈焰槍覆蓋率 (%)', t:'num', step:1 },
-    { k:'C83', l:'麟佑護盾覆蓋率 (%)', t:'num', step:1 },
+    { k:'C83', l:'麟佑護盾覆蓋率 (%，未實測）', t:'num', step:1 },
     { k:'C84', l:'職業專屬狀態覆蓋率 (%)', t:'num', step:1 },
     { k:'C85', l:'破霧穿雲覆蓋率 (%)', t:'num', step:1 },
-    { k:'C86', l:'破霄摧星覆蓋率 (%)', t:'num', step:0.1 },
-    { k:'C87', l:'汲川覆蓋率 (%)', t:'num', step:1 },
-    { k:'C88', l:'金周天覆蓋率 (%)', t:'num', step:1 },
+    { k:'C86', l:'破霄摧星覆蓋率 (%，實測值）', t:'num', step:0.1 },
+    { k:'C87', l:'汲川覆蓋率 (%，原文上限60）', t:'num', step:1 },
+    { k:'C88', l:'金周天覆蓋率 (%，未實測）', t:'num', step:1 },
     { k:'C89', l:'掠時紋覆蓋率 (%)', t:'num', step:1 },
     { k:'C90', l:'嘯淩雲覆蓋率 (%)', t:'num', step:1 },
     { k:'C91', l:'狩穹覆蓋率 (%)', t:'num', step:0.1 },
